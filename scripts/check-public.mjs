@@ -71,7 +71,7 @@ for (const path of all.filter(name => name.endsWith('.md'))) {
 }
 const aip = names.filter(name => /^proposals\/AIP-\d{4}-.*\.md$/.test(name));
 const apps = names.filter(name => /^docs\/applications\/.*\.md$/.test(name));
-assert.equal(aip.length, 7);
+assert.equal(aip.length, 8);
 assert.equal(apps.length, 14);
 const release = JSON.parse(read('config/release.json'));
 assert.deepEqual(Object.keys(release).sort(), ['protocolVersion', 'bitcoinNetwork', 'genesisHeight', 'namePolicyVersion', 'inputAuthorizationRuleId'].sort(), 'Unexpected release fields');

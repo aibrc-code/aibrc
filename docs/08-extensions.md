@@ -18,7 +18,9 @@ community budgets, receipts and external relationships.
 Rule-template versions identify application rules. AIPs develop shared protocol building blocks such as
 delegation, locks and statements; adopted building blocks can support new application templates.
 
-## Seven proposals, one shared foundation
+<a id="seven-proposals-one-shared-foundation"></a>
+
+## Eight proposals, one shared foundation
 
 | Proposal | New building block | What builders could create |
 | --- | --- | --- |
@@ -29,6 +31,7 @@ delegation, locks and statements; adopted building blocks can support new applic
 | [AIP-0005 · Attest](../proposals/AIP-0005-attest.md) | Attributable statements and receipts | Credentials, delivery records and portable work histories |
 | [AIP-0006 · Checkpoint](../proposals/AIP-0006-checkpoint.md) | Statements identifying a block, rules and state commitment | Contextual indexer comparison and checkpoint exchange |
 | [AIP-0007 · Conditional settlement](../proposals/AIP-0007-conditional.md) | Asset transitions gated by defined evidence | Evidence-linked payment and conditional exchange designs |
+| [AIP-0008 · Verification reward](../proposals/AIP-0008-verification-reward.md) | Rule-defined payouts for recomputing a committed record set | Owner-funded pools that reward independent verification |
 
 These are **Proposed** capabilities. Their identifiers organize a common design process; the current wire
 instructions remain Deploy and Transfer. Exact formats, state effects and activation belong to each proposal

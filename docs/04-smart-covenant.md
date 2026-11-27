@@ -165,7 +165,7 @@ gives builders a visible starting point for the next generation of applications.
 [Bridges](05-cross-protocol.md) ·
 [Oracles](applications/03-payments.md)
 
-The [proposal index](../proposals/README.md) collects the seven AIPs. The
+The [proposal index](../proposals/README.md) collects the eight AIPs. The
 [extensions chapter](08-extensions.md) connects those proposals with current components and research.
 
 ## Agent Key: give an Agent a clear mandate

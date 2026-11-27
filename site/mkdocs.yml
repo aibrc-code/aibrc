@@ -81,6 +81,7 @@ nav:
       - Attest: proposals/AIP-0005-attest.md
       - Checkpoint: proposals/AIP-0006-checkpoint.md
       - Conditional: proposals/AIP-0007-conditional.md
+      - Verification reward: proposals/AIP-0008-verification-reward.md
       - Merkle reference: merkle/STATE_PROOF_REFERENCE.md
   - Repository:
       - Trust model: TRUST_MODEL.md

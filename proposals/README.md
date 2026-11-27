@@ -1,6 +1,6 @@
 # AIBRC Improvement Proposals
 
-Every document here is **Proposed**. These seven pages are design directions,
+Every document here is **Proposed**. These eight pages are design directions,
 not active opcodes, final byte layouts, activation announcements or promises of
 delivery. Wire version 1 currently recognizes only Deploy and Transfer. Opcode
 range reservations do not activate any proposal.
@@ -14,6 +14,7 @@ range reservations do not activate any proposal.
 | [AIP-0005: Attest](AIP-0005-attest.md) | Can an account commit to a receipt, credential or memory-root statement? |
 | [AIP-0006: Checkpoint](AIP-0006-checkpoint.md) | Can indexers publish comparable state commitments? |
 | [AIP-0007: Conditional](AIP-0007-conditional.md) | Can an asset movement require deterministic transaction conditions? |
+| [AIP-0008: Verification reward](AIP-0008-verification-reward.md) | Can a rule-bound pool pay accounts that recompute a committed record set? |
 
 A proposal progresses through explicit specification, independent positive and
 negative vectors, review, complete state/recovery consumer integration, and an

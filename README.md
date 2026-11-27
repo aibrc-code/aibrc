@@ -93,7 +93,7 @@ Anyone and any AI model replays the FSM with the public rule code, including R1 
 > under their own identities. R1's immutable on-chain reference text already names **15 extension
 > directions**, including Agents, x402 payments, automatic liquidity, dividends, airdrops, DAO governance
 > and oracles. Explore the [15 directions](docs/04-smart-covenant.md#built-to-evolve-r1-r2-and-beyond) and the
-> [seven protocol proposals](docs/08-extensions.md#seven-proposals-one-shared-foundation).
+> [eight protocol proposals](docs/08-extensions.md#eight-proposals-one-shared-foundation).
 
 The [R1 reference](reference/r1/README.md) includes the frozen Solidity source, ABI, test vectors and
 dependency-free Node examples. Calculate a rule result and check the reference vectors:
@@ -210,7 +210,7 @@ create on that foundation.
 | **Live core** | Deploy, Transfer, supported script accounts and canonical-state calculation in the reference implementation |
 | **Application examples** | Shared-root issuance, the R1 rule template, X1 external references and the specific AIBRC–BTC collaborative exchange path |
 | **R1 (application layer, Live)** | Fee, rule-fee routing and buyback calculation standard, executed by applications (executors). Not an L1 indexer consensus rule. Agent Key (AIP-0001), spending limits, whitelists and timelocks remain Proposed. |
-| **Proposed AIPs** | Agent Key, multi-asset transfers, locks, bindings, attestations, checkpoints and conditional settlement |
+| **Proposed AIPs** | Agent Key, multi-asset transfers, locks, bindings, attestations, checkpoints, conditional settlement and verification rewards |
 | **Research** | Resident Agents, Living Assets, richer financial applications and selective disclosure |
 
 “Live” identifies the referenced implementation, not a statement that every application is deployed or every
@@ -235,7 +235,7 @@ responsibilities in one place.
 | How can I run my own indexer? | [Run your own indexer](docs/run-indexer.md) · [Implementation guide](docs/06-indexer-guide.md) · [Test vectors](vectors/README.md) |
 | How can an exchange process AIBRC deposits? | [Exchange integration](docs/exchange-integration.md) |
 | What can developers and Agents build? | [Applications and economic loops](docs/07-applications.md) |
-| How does the protocol evolve? | [Extensions](docs/08-extensions.md) · [Seven AIPs](proposals/README.md) · [Merkle reference](merkle/STATE_PROOF_REFERENCE.md) |
+| How does the protocol evolve? | [Extensions](docs/08-extensions.md) · [Eight AIPs](proposals/README.md) · [Merkle reference](merkle/STATE_PROOF_REFERENCE.md) |
 | Where do I find exact terminology? | [Glossary](docs/glossary.md) |
 
 ## Run your own ledger
