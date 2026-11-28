@@ -87,8 +87,10 @@ rules, publish comparable checkpoints (AIP-0006) and give wallets and personal
 Agents a light proof of their own balance. A claim-and-payout rule executed by
 such indexers needs no application account in the middle.
 
-That network is also a precondition for any later work on privacy for L1
-assets. State is publicly recomputable today because amounts are in the clear.
+Independent indexers are what makes L1 asset state decentralized in the first
+place, and the other proposals in this directory are rules those indexers
+would execute. That network is also a precondition for any later work on
+privacy for L1 assets. State is publicly recomputable today because amounts are in the clear.
 If amounts were replaced by commitments and proofs, a single indexer judging
 them would have to be trusted by everyone; several independent indexers
 validating and comparing results would not. Distributed indexing is necessary
