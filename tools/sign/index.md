@@ -29,8 +29,8 @@ Your wallet keeps your keys. **Single** uses the existing UniSat or OKX wallet p
       <h3>One transfer, many recipients</h3>
       <p>Paste an address and token amount on each line. The tool builds the complete transaction plan; your wallet signs and broadcasts.</p>
       <div class="actions" aria-label="Batch wallet">
-        <button id="batch-wallet-unisat" type="button" aria-pressed="true">UniSat</button>
-        <button id="batch-wallet-okx" type="button" aria-pressed="false">OKX Wallet</button>
+        <button id="batch-wallet-unisat" type="button" translate="no" class="notranslate" aria-pressed="true">UniSat</button>
+        <button id="batch-wallet-okx" type="button" translate="no" class="notranslate" aria-pressed="false">OKX Wallet</button>
       </div>
       <button id="batch-connect" type="button">Connect for Batch</button>
       <p id="batch-connected" class="mono"></p>
@@ -51,6 +51,7 @@ Your wallet keeps your keys. **Single** uses the existing UniSat or OKX wallet p
       <p class="sign-version">No platform account or indexer. Safe BTC UTXOs come only from the wallet. Unknown broadcast results stop the batch; this page never automatically resends.</p>
       <details id="batch-previous" hidden><summary>Previous batch results</summary><pre id="batch-previous-results"></pre><small>Kept only in this open page. Match the source lines to your list; never resend rows whose result is unknown.</small></details>
     </section>
+    <pre id="sign-diagnostics" hidden aria-label="Wallet connection diagnostics"></pre>
 </div>
 
 <script type="module" src="./sign.js"></script>
@@ -59,7 +60,7 @@ Your wallet keeps your keys. **Single** uses the existing UniSat or OKX wallet p
 ## How to use it
 
 1. **Connect a wallet.** Use Bitcoin mainnet with a Native SegWit P2WPKH (`bc1q`) or Taproot P2TR (`bc1p`) address. Not every `bc1q` script is supported.
-2. **Identify the asset.** Paste its confirmed deployment transaction ID. The tool finds its block height and transaction position. The advanced option accepts that `height:txIndex` directly.
+2. **Identify the asset.** Paste its confirmed deployment transaction ID. The tool finds its block height and transaction position and checks that the transaction contains one valid AIBRC Deploy instruction on Bitcoin mainnet. The advanced option accepts that `height:txIndex` directly.
 3. **Enter and review.** Amounts are tokens, with up to eight decimal places. Check the recipient, exact amount and decoded instruction.
 4. **Approve in your wallet.** The transaction sends **546 BTC sats to the recipient**, carries the AIBRC instruction in `OP_RETURN`, and pays the network fee selected in your wallet. Those BTC amounts are separate from the token amount.
 5. **Follow the original transaction.** The page shows its txid and checks its structure and Bitcoin confirmation. **Check transaction** and **Refresh confirmation** only read that txid; they never send another payment.

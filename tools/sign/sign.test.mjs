@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseTokenAmount, formatTokens, decodeAddress, parseLocator, transactionIndex,
-  encodeIntent, walletSendRequest, walletTxid, verifyBroadcast, parsePrefill } from './sign.js';
+  encodeIntent, walletSendRequest, walletTxid, verifyBroadcast, parsePrefill, assertMainnetDeploy,
+  resolveDeploy, releaseNamePolicy, watchWallets } from './sign.js';
+import { encodeDeploy, NAME_POLICY_V1_SCHEDULE, namePolicyContextForBlock, NetworkId } from './aibrc-protocol.browser.js';
 
 const sender = 'bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0';
 const recipient = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
@@ -84,4 +86,92 @@ test('documentation tool version matches package and has no external runtime scr
   const pkg=JSON.parse(readFileSync(new URL('../../package.json',import.meta.url),'utf8'));
   assert(html.includes(`Protocol ${pkg.version} ·`));assert(!/<(?:script|link)\b[^>]*(?:src|href)=["']https?:/i.test(html));
   assert(!readFileSync(new URL('sign.js',import.meta.url),'utf8').includes('innerHTML'));
+});
+
+const deployVector = JSON.parse(readFileSync(new URL('../../vectors/operation-vectors.json', import.meta.url), 'utf8'))
+  .vectors.find(vector => vector.id === 'deploy-valid-08');
+function deployFixture(payloadHex = deployVector.rawPayloadHex) {
+  const { inputs, outputs } = deployVector.execution.transactionContext;
+  return {
+    vin: [{ prevout: { scriptpubkey: inputs[0].prevoutScriptPubKeyHex }, witness: ['11'.repeat(64)] }],
+    vout: [{ scriptpubkey: script(payloadHex) }, { scriptpubkey: outputs[1].scriptPubKeyHex }],
+  };
+}
+
+test('Deploy check uses the real mainnet SDK and rejects invalid instructions and transaction context', () => {
+  const context = namePolicyContextForBlock(NAME_POLICY_V1_SCHEDULE, locator.blockHeight);
+  assert.doesNotThrow(() => assertMainnetDeploy(deployFixture(), context));
+
+  const wrongNetwork = Buffer.from(deployVector.rawPayloadHex, 'hex');
+  wrongNetwork[5] = NetworkId.SIGNET;
+  const invalid = [
+    ['wrong network', deployFixture(wrongNetwork.toString('hex'))],
+    ['another AIBRC opcode', deployFixture(intent().payloadHex)],
+    ['truncated Deploy payload', deployFixture(deployVector.rawPayloadHex.slice(0, -2))],
+    ['zero supply', deployFixture(deployVector.rawPayloadHex.slice(0, -32) + '00'.repeat(16))],
+  ];
+  const duplicate = deployFixture(), badMarker = deployFixture(), noOwner = deployFixture(), badAuth = deployFixture();
+  duplicate.vout.push(duplicate.vout[0]);
+  badMarker.vout.push({ scriptpubkey: badMarker.vout[0].scriptpubkey.slice(0, -2) });
+  noOwner.vout.pop();
+  badAuth.vin[0].witness[0] += '81'; // SIGHASH_ALL | ANYONECANPAY fixture. No actual signing.
+  invalid.push(['duplicate Deploy', duplicate], ['valid Deploy with a malformed marker', badMarker],
+    ['missing owner output', noOwner], ['unsupported authorization', badAuth]);
+  for (const [name, tx] of invalid)
+    assert.throws(() => assertMainnetDeploy(tx, context), /not an AIBRC deploy/, name);
+});
+
+test('Deploy lookup applies build release name policy at its confirmed block height', async () => {
+  const { genesisHeight, namePolicyVersion } = JSON.parse(readFileSync(new URL('../../config/release.json', import.meta.url), 'utf8'));
+  const activation = genesisHeight ?? 976720; // Fixture height when release activation is unset.
+  const schedule = releaseNamePolicy({ dataset: { namePolicyActivation: String(activation),
+    namePolicyVersion: String(namePolicyVersion) } });
+  const v2 = namePolicyContextForBlock(schedule, activation);
+  const payload = encodeDeploy({ network: NetworkId.MAINNET, deployAuthInputIndex: 0, ownerOutputIndex: 1,
+    name: '中', totalSupply: 1n }, v2).toString('hex');
+  const blockHash = '56'.repeat(32);
+  const readAt = blockHeight => async path => {
+    if (path === `/tx/${txid}`) return { ...deployFixture(payload), txid, status: {
+      confirmed: true, block_height: blockHeight, block_hash: blockHash,
+    } };
+    if (path === `/block/${blockHash}/txids`) return [txid];
+    assert.fail(`Unexpected fixture path: ${path}`);
+  };
+  const result = await resolveDeploy(readAt(activation), txid, false, schedule);
+  assert.deepEqual(result.locator, { blockHeight: activation, txIndex: 0 });
+  await assert.rejects(resolveDeploy(readAt(activation - 1), txid, false, schedule), /not an AIBRC deploy/);
+  const unpublished = releaseNamePolicy({ dataset: { namePolicyActivation: '', namePolicyVersion: '2' } });
+  assert.deepEqual(unpublished, NAME_POLICY_V1_SCHEDULE);
+});
+
+test('shared wallet discovery removes timers, DOM listeners and one registration per event on destroy', () => {
+  const browser = new EventTarget(), doc = new EventTarget(), root = { querySelector: () => null };
+  const intervals = new Set(), timeouts = new Set(), listeners = new Map();
+  const provider = {
+    requestAccounts() {}, sendBitcoin() {},
+    on(event, listener) { assert(!listeners.has(event)); listeners.set(event, listener); },
+    removeListener(event, listener) { assert.equal(listeners.get(event), listener); listeners.delete(event); },
+  };
+  Object.assign(browser, {
+    unisat: provider, okxwallet: { bitcoin: provider }, performance: { now: () => 0 },
+    setInterval: fn => { intervals.add(fn); return fn; }, clearInterval: fn => intervals.delete(fn),
+    setTimeout: fn => { timeouts.add(fn); return fn; }, clearTimeout: fn => timeouts.delete(fn),
+  });
+  let scans = 0;
+  const subscribe = () => watchWallets(root, doc, browser, { refresh: () => { scans++; }, changed() {} });
+  const single = subscribe(), batch = subscribe();
+  assert.equal(listeners.size, 3);
+  assert.equal(intervals.size, 1);
+  batch.startConnect('UniSat');
+  assert.equal(timeouts.size, 1);
+  single.destroy();
+  assert.equal(listeners.size, 3);
+  batch.destroy();
+  assert.equal(listeners.size, 0);
+  assert.equal(intervals.size, 0);
+  assert.equal(timeouts.size, 0);
+  const prior = scans;
+  browser.dispatchEvent(new Event('pageshow'));
+  doc.dispatchEvent(new Event('securitypolicyviolation'));
+  assert.equal(scans, prior);
 });

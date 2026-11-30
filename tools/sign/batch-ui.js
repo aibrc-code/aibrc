@@ -1,8 +1,9 @@
-import { decodeAddress, parseLocator, transactionIndex, formatTokens, MEMPOOL_API_BASE } from './sign.js';
+import {
+  decodeAddress, formatTokens, MEMPOOL_API_BASE, WALLET_NOT_FOUND, walletProviders, watchWallets,
+  requestWalletAddress, addressOf, connectionError, bitcoinReader, releaseNamePolicy, resolveDeploy,
+} from './sign.js';
 import { parseBatchList, splitTransfers, verifyBatchBroadcast, formatSourceLines } from './batch.js';
 import { buildBatchPlan, verifySignedPsbt } from './psbt.js';
-
-const HEX64 = /^[0-9a-f]{64}$/i;
 
 // Wallet adapters use one documented safe-UTXO / PSBT flow. Single stays separate.
 export function batchWallets(browser) {
@@ -29,14 +30,22 @@ export function startBatchPage({ doc = document, browser = window, fetcher = fet
   if (!$('batch-mode')) return { destroy() {} };
   let connected = null, plan = null, assetContext = null, busy = false, attempted = false, revision = 0;
   let mergeDuplicates = true, results = [], selectedWallet = 'unisat';
-  const registrations = [], wallets = batchWallets(browser);
+  let wallets = batchWallets(browser), lastPrompt;
+  const lifecycle = new AbortController(), options = { signal: lifecycle.signal };
+  const listen = (element, event, handler) => element.addEventListener(event, handler, options);
+  const namePolicy = releaseNamePolicy(root);
+  const read = bitcoinReader(fetcher, apiBase, lifecycle.signal, code => `Public Bitcoin data unavailable (HTTP ${code}).`);
   const status = (text, error = false) => { $('batch-status').textContent = text; $('batch-status').dataset.error = String(error); };
   const selected = () => wallets.find(w => w.id === selectedWallet);
+  const walletPrompt = wallet => !wallet.provider ? WALLET_NOT_FOUND :
+    batchCapability(wallet).reason || 'Connect your wallet to prepare a batch.';
   const controls = () => {
     for (const id of ['batch-list', 'batch-asset', 'batch-fee']) $(id).disabled = busy || attempted;
     $('batch-merge').disabled = busy || attempted;
     for (const wallet of wallets) $(`batch-wallet-${wallet.id}`).disabled = busy || attempted;
-    $('batch-connect').disabled = busy || attempted || !batchCapability(selected()).enabled;
+    const wallet = selected();
+    $('batch-connect').disabled = busy || attempted || wallet.id === 'okx' ||
+      Boolean(wallet.provider && !batchCapability(wallet).enabled);
     $('batch-review').disabled = busy || attempted || !connected;
     $('batch-send').disabled = busy || attempted || !plan;
     $('batch-reset').disabled = busy;
@@ -55,51 +64,19 @@ export function startBatchPage({ doc = document, browser = window, fetcher = fet
   const chooseWallet = id => {
     selectedWallet = id; connected = null; $('batch-connected').textContent = '';
     for (const wallet of wallets) $(`batch-wallet-${wallet.id}`).setAttribute('aria-pressed', String(wallet.id === id));
-    invalidate(); status(batchCapability(selected()).reason || 'Connect your wallet to prepare a batch.');
+    invalidate();
+    lastPrompt = walletPrompt(selected());
+    status(lastPrompt);
   };
-  async function read(path, json = true) {
-    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15000);
-    try {
-      const response = await fetcher(`${apiBase}${path}`, { signal: controller.signal, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' });
-      if (!response.ok) throw new Error(`Public Bitcoin data unavailable (HTTP ${response.status}).`);
-      const text = await response.text();
-      if (text.length > 8 * 1024 * 1024) throw new Error('Bitcoin response is too large.');
-      return json ? JSON.parse(text) : text.trim();
-    } finally { clearTimeout(timer); }
-  }
-  async function addressOf(wallet) {
-    const provider = wallet.provider;
-    let address;
-    if (typeof provider.getAccounts === 'function') {
-      const accounts = await provider.getAccounts(); address = Array.isArray(accounts) ? accounts[0] : accounts;
-    }
-    if (!address) {
-      if (typeof provider.requestAccounts === 'function') address = (await provider.requestAccounts())[0];
-      else address = (await provider.connect()).address;
-    }
-    if (typeof provider.getNetwork !== 'function') throw new Error('This Batch wallet must expose its Bitcoin network.');
-    const network = await provider.getNetwork();
-    if (!['livenet', 'mainnet'].includes(network)) throw new Error('Switch your wallet to Bitcoin mainnet.');
-    return decodeAddress(address).address;
+  async function batchAddress(wallet, connectionAddress) {
+    if (typeof wallet.provider.getNetwork !== 'function') throw new Error('This Batch wallet must expose its Bitcoin network.');
+    return addressOf(wallet.provider, wallet.id, connectionAddress);
   }
   async function resolveAsset(value) {
-    let locator, txid, blockHash;
-    if (/^\d+:\d+$/.test(value)) {
-      locator = parseLocator(value); blockHash = await read(`/block-height/${locator.blockHeight}`, false);
-      if (!HEX64.test(blockHash)) throw new Error('Invalid deployment block hash.');
-      txid = await read(`/block/${blockHash}/txid/${locator.txIndex}`, false);
-    } else {
-      txid = value.toLowerCase(); if (!HEX64.test(txid)) throw new Error('Enter a deploy txid or height:txIndex.');
-      const tx = await read(`/tx/${txid}`);
-      if (tx.txid?.toLowerCase() !== txid || tx.status?.confirmed !== true || !Number.isInteger(tx.status.block_height) || !HEX64.test(tx.status.block_hash))
-        throw new Error('Deploy transaction is not confirmed or its Bitcoin context is unavailable.');
-      blockHash = tx.status.block_hash;
-      locator = { blockHeight: tx.status.block_height, txIndex: transactionIndex(await read(`/block/${blockHash}/txids`), txid) };
-    }
-    if (!HEX64.test(txid)) throw new Error('No deployment transaction at this position.');
-    const currentHash = await read(`/block-height/${locator.blockHeight}`, false);
-    if (currentHash.toLowerCase() !== blockHash.toLowerCase()) throw new Error('Deployment block changed. Review again.');
-    return { locator, txid: txid.toLowerCase(), blockHash: blockHash.toLowerCase() };
+    const context = await resolveDeploy(read, value, /^\d+:\d+$/.test(value), namePolicy);
+    const currentHash = await read(`/block-height/${context.locator.blockHeight}`, false);
+    if (currentHash.toLowerCase() !== context.blockHash) throw new Error('Deployment block changed. Review again.');
+    return context;
   }
   async function verifyFunding(transaction, parents = new Map(), allowUnconfirmed = false) {
     const unconfirmed = new Set();
@@ -117,7 +94,8 @@ export function startBatchPage({ doc = document, browser = window, fetcher = fet
     return unconfirmed;
   }
   const unchanged = (version, account) => {
-    if (version !== revision || connected !== account || account.wallet !== selected() || account.wallet.provider !== selected().provider)
+    if (version !== revision || connected !== account || account.wallet !== selected() ||
+        account.wallet.provider !== walletProviders(browser)[account.wallet.id])
       throw new Error('Wallet or form changed. Review again.');
   };
   const showList = () => {
@@ -127,47 +105,70 @@ export function startBatchPage({ doc = document, browser = window, fetcher = fet
       (parsed.errors.length ? parsed.errors.map(e => `Line ${e.lineNumber}: ${e.message}`).join('\n') : 'All rows valid.');
     return parsed;
   };
-  for (const id of ['batch-list', 'batch-asset', 'batch-fee']) $(id).addEventListener('input', () => {
+  for (const id of ['batch-list', 'batch-asset', 'batch-fee']) listen($(id), 'input', () => {
     invalidate(); status('Draft changed. Review the updated plan before signing.');
     try { showList(); } catch (error) { $('batch-list-summary').textContent = error.message; }
   });
-  $('batch-merge').addEventListener('click', () => {
+  listen($('batch-merge'), 'click', () => {
     mergeDuplicates = !mergeDuplicates; $('batch-merge').setAttribute('aria-pressed', String(mergeDuplicates));
     $('batch-merge').textContent = `Merge duplicate addresses: ${mergeDuplicates ? 'on' : 'off'}`;
     invalidate(); try { showList(); } catch (error) { status(error.message, true); }
   });
-  for (const wallet of wallets) {
-    $(`batch-wallet-${wallet.id}`).addEventListener('click', () => chooseWallet(wallet.id));
-    const notifyChange = () => {
+  const watcher = watchWallets(root, doc, browser, {
+    refresh(current) {
+      wallets = wallets.map(wallet => wallet.provider === current[wallet.id] ? wallet : {
+        ...wallet, provider: current[wallet.id],
+      });
+      const prompt = walletPrompt(selected());
+      if (!busy && !connected && !attempted && prompt !== lastPrompt) status(prompt);
+      lastPrompt = prompt;
+      controls();
+    },
+    changed(provider) {
+      if (provider !== connected?.wallet.provider && provider !== selected().provider) return;
       connected = null; invalidate(); $('batch-connected').textContent = 'Wallet changed. Connect again.';
       status(attempted ? 'Wallet changed. Batch stopped; inspect the original transaction IDs below. Do not resend.' : 'Wallet changed. Connect and review again.', true);
-    };
-    for (const event of ['accountsChanged', 'accountChanged', 'networkChanged']) {
-      wallet.provider?.on?.(event, notifyChange); registrations.push([wallet.provider, event, notifyChange]);
-    }
+    },
+  });
+  for (const wallet of wallets) {
+    const button = $(`batch-wallet-${wallet.id}`);
+    for (const event of ['focus', 'pointerdown', 'keydown']) listen(button, event, watcher.scan);
+    listen(button, 'click', () => { watcher.scan(); chooseWallet(wallet.id); });
   }
-  $('batch-connect').addEventListener('click', async () => {
+  listen($('batch-connect'), 'click', async () => {
     if (busy || attempted) return;
-    busy = true; controls(); const version = revision, wallet = selected(); status('Waiting for wallet connection…');
+    watcher.scan();
+    const wallet = selected(), capability = batchCapability(wallet);
+    const finish = watcher.startConnect(`Batch · ${wallet.name}`);
+    if (!wallet.provider || !capability.enabled) {
+      const message = wallet.provider ? capability.reason : WALLET_NOT_FOUND;
+      status(message); finish(message); return;
+    }
+    busy = true; controls(); const version = revision; status('Waiting for wallet connection…');
     try {
-      if (!batchCapability(wallet).enabled) throw new Error(batchCapability(wallet).reason);
-      if (typeof wallet.provider.requestAccounts === 'function') await wallet.provider.requestAccounts(); else await wallet.provider.connect();
-      const address = await addressOf(wallet), publicKey = await wallet.provider.getPublicKey();
+      const address = await batchAddress(wallet, (await requestWalletAddress(wallet.provider, wallet.id)) ?? '');
+      const publicKey = await wallet.provider.getPublicKey();
       if (typeof publicKey !== 'string' || !/^(?:[0-9a-f]{64}|0[23][0-9a-f]{64})$/i.test(publicKey))
         throw new Error('Wallet returned an unsupported public key.');
-      if (revision !== version || selected() !== wallet) throw new Error('Wallet changed. Connect again.');
+      if (revision !== version || selected() !== wallet || wallet.provider !== walletProviders(browser)[wallet.id])
+        throw new Error('Wallet changed. Connect again.');
       connected = { wallet, address, publicKey }; $('batch-connected').textContent = address;
-      status('Connected. Paste recipients, set a fee rate, then review the complete plan.');
+      status('Connected. Paste recipients, set a fee rate, then review the complete plan.'); finish('connected');
       if (!$('batch-fee').value) {
         try { const fees = await read('/v1/fees/recommended');
           if (revision === version && connected?.wallet === wallet && !$('batch-fee').value && Number.isFinite(fees.halfHourFee) && fees.halfHourFee > 0)
             $('batch-fee').value = String(fees.halfHourFee);
         } catch { /* The user can enter a rate; no alternate service or UTXO lookup. */ }
       }
-    } catch (error) { if (version === revision) { connected = null; status(error.message, true); } }
-    finally { busy = false; controls(); }
+    } catch (error) {
+      const message = connectionError(error);
+      if (version === revision) {
+        connected = null; $('batch-connected').textContent = ''; status(message, true);
+      }
+      finish(message);
+    } finally { busy = false; controls(); }
   });
-  $('batch-review').addEventListener('click', async () => {
+  listen($('batch-review'), 'click', async () => {
     if (busy || attempted || !connected) return;
     invalidate(); busy = true; controls(); const version = revision, account = connected;
     status('Preparing the complete plan from wallet-safe BTC UTXOs…');
@@ -211,7 +212,7 @@ export function startBatchPage({ doc = document, browser = window, fetcher = fet
     } catch (error) { entry.detail = `Verification pending: ${error.message} Retry verification only.`; }
     renderResults(); return true;
   }
-  $('batch-send').addEventListener('click', async () => {
+  listen($('batch-send'), 'click', async () => {
     if (busy || attempted || !plan) return;
     busy = true; controls(); const original = plan, account = original.account, context = assetContext;
     const provider = account.wallet.provider;
@@ -222,7 +223,7 @@ export function startBatchPage({ doc = document, browser = window, fetcher = fet
       const position = await read(`/block/${hash}/txid/${context.locator.txIndex}`, false);
       if (hash.toLowerCase() !== context.blockHash || position.toLowerCase() !== context.txid)
         throw new Error('Deployment position changed. Review a new plan.');
-      if (await addressOf(account.wallet) !== account.address || await provider.getPublicKey() !== account.publicKey)
+      if (await batchAddress(account.wallet) !== account.address || await provider.getPublicKey() !== account.publicKey)
         throw new Error('Wallet changed. Connect and review again.');
       unchanged(original.version, account);
       await verifyFunding(original.transactions[0]);
@@ -243,7 +244,7 @@ export function startBatchPage({ doc = document, browser = window, fetcher = fet
       unchanged(original.version, account);
       for (let i = 0; i < signed.length; i++) {
         unchanged(original.version, account);
-        if (await addressOf(account.wallet) !== account.address) throw new Error('Wallet account changed. Remaining transactions were not broadcast.');
+        if (await batchAddress(account.wallet) !== account.address) throw new Error('Wallet account changed. Remaining transactions were not broadcast.');
         unchanged(original.version, account);
         const entry = results[i]; entry.state = 'broadcast result unknown'; renderResults();
         let returned;
@@ -261,13 +262,13 @@ export function startBatchPage({ doc = document, browser = window, fetcher = fet
       if (!attempted) invalidate();
     } finally { busy = false; controls(); }
   });
-  $('batch-retry').addEventListener('click', async () => {
+  listen($('batch-retry'), 'click', async () => {
     if (busy || !plan) return; busy = true; controls();
     try { for (let i = 0; i < results.length; i++) if (['broadcast', 'broadcast result unknown'].includes(results[i].state) && !results[i].verified) await verifyOne(i);
       status(results.filter(r => ['broadcast', 'broadcast result unknown'].includes(r.state)).every(r => r.verified) ? 'Broadcast transactions verified. This read did not resend anything.' : 'Some verification reads are still pending. No transaction was resent.');
     } finally { busy = false; controls(); }
   });
-  $('batch-reset').addEventListener('click', () => {
+  listen($('batch-reset'), 'click', () => {
     if (busy) return;
     if (attempted && results.length) {
       $('batch-previous-results').textContent = resultText(); $('batch-previous').hidden = false;
@@ -275,14 +276,15 @@ export function startBatchPage({ doc = document, browser = window, fetcher = fet
     attempted = false; results = []; invalidate(); renderResults();
     status('New draft. The recipient list is unchanged. Compare source lines with the previous results before sending; do not resend an unknown result.');
   });
-  for (const [name, panel] of [['single', 'single-mode'], ['batch', 'batch-mode']]) $( `mode-${name}`).addEventListener('click', () => {
+  for (const [name, panel] of [['single', 'single-mode'], ['batch', 'batch-mode']]) listen($(`mode-${name}`), 'click', () => {
+    watcher.scan();
     $('single-mode').hidden = name !== 'single'; $('batch-mode').hidden = name !== 'batch';
     $('mode-single').setAttribute('aria-selected', String(name === 'single')); $('mode-batch').setAttribute('aria-selected', String(name === 'batch'));
   });
   const singleControlsObserver = new MutationObserver(() => controls());
   singleControlsObserver.observe($('single-mode'), { subtree: true, attributes: true, attributeFilter: ['disabled'] });
   chooseWallet('unisat');
-  return { destroy() { singleControlsObserver.disconnect(); for (const [provider, event, listener] of registrations) provider?.removeListener?.(event, listener); } };
+  return { destroy() { revision++; lifecycle.abort(); singleControlsObserver.disconnect(); watcher.destroy(); } };
 }
 
 if (typeof document !== 'undefined') startBatchPage();
