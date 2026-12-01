@@ -1,13 +1,14 @@
 # AIBRC Improvement Proposals
 
-Every document here is **Proposed**. These eight pages are design directions,
-not active opcodes, final byte layouts, activation announcements or promises of
-delivery. Wire version 1 currently recognizes only Deploy and Transfer. Opcode
-range reservations do not activate any proposal.
+**AIP-0001 is Specified (v4.3).** Its reference oracle and test vectors are
+published. Its activation height is to be assigned. The other seven proposals
+remain **Proposed** design directions. They assign no active opcodes, final byte
+layouts or activation heights. Wire version 1 recognizes only Deploy and
+Transfer. Opcode range reservations do not activate any proposal.
 
 | Proposal | Question it answers |
 | --- | --- |
-| [AIP-0001: Delegation v1](AIP-0001-delegation-v1.md) | How can an owner grant limited asset-transfer authority to an Agent account? |
+| [AIP-0001: Delegation v1](AIP-0001-delegation-v1.md) | Specified (v4.3). How can an owner grant limited asset-transfer authority to an Agent account? |
 | [AIP-0002: Multi-asset transfer](AIP-0002-multiasset-transfer.md) | Can one instruction atomically allocate several AIBRC assets? |
 | [AIP-0003: Lock](AIP-0003-lock.md) | Can specified assets be unavailable until a Bitcoin height? |
 | [AIP-0004: Bind](AIP-0004-bind.md) | Can an authorized account publish an explicit typed association? |

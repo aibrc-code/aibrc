@@ -14,7 +14,7 @@ applications can reuse and Agents can calculate locally.
 | --- | --- |
 | **Current foundation** | Native Deploy and Transfer, reproducible asset state and R1's public fee, destination and buyback-plan calculations |
 | **How it executes** | An executor applies R1's public calculation to each trade, in its own ledger (Instant Swap) or in a wallet-signed Bitcoin transaction (Block Swap), and leaves records anyone can recompute |
-| **Extension path** | Scoped application authorization, proposed native Agent Key and further rule templates, supported by the proposals and research below |
+| **Extension path** | Scoped application authorization, specified native Agent Key and further rule templates, supported by the proposals and research below |
 
 ## From an intention to an explicit rule
 
@@ -123,7 +123,7 @@ the final column combines AIBRC and R1 with an executor.
 | Manage assets and payments | Track asset-carrying UTXOs and output-allocation rules | Work with the contract or module's asset state and interfaces | Use account balances, asset, amount and recipient; reduce tracking of specific token carriers |
 | Use economic rules | Applications define service and trading policies around the asset rules | Express policies through contract interfaces and VM execution | Reuse R1 locally for fees, fee destinations and buyback plans; calculate applicable amounts before acting |
 | Interact continuously | Native writes use Bitcoin transactions | Native contract writes use Bitcoin transactions and indexed execution | Native Transfer uses Bitcoin; an executor adds Instant Swap without a chain transaction per fill, alongside wallet-signed Block Swap |
-| Extend operating authority | Wallet and application policies organize delegated actions | The chosen contract design defines permissions | Start with user-reviewed actions, develop scoped application mandates, then proposed native Agent Key |
+| Extend operating authority | Wallet and application policies organize delegated actions | The chosen contract design defines permissions | Start with user-reviewed actions, develop scoped application mandates, then the specified native Agent Key |
 
 Runes and ARC-20 provide defined asset rules; BRC2.0 and Alkanes offer broader contract execution.
 AIBRC focuses on common asset interfaces and reusable rules that applications can turn into useful Agent
@@ -173,13 +173,13 @@ The [proposal index](../proposals/README.md) collects the eight AIPs. The
 **Give Agents the Task. Put Boundaries in the Rules.**
 
 The development path starts with useful analysis and user-approved actions, then adds scoped application
-authority. The native Agent Key proposal makes a mandate part of shared AIBRC rules: the owner selects an
+authority. The native Agent Key specification makes a mandate part of shared AIBRC rules: the owner selects an
 asset, a cumulative allowance and a valid block range; the Agent acts with its own working key.
 
 ```text
 Read and prepare -> user reviews and signs
   -> scoped application mandate
-  -> proposed native Agent Key and defined settlement conditions
+  -> specified native Agent Key and defined settlement conditions
 ```
 
 A community could give an operator a limited service budget while retaining its main key. Independent
@@ -225,7 +225,7 @@ capability needs its own defined rules and implementation.
 
 ### Delegation: grant identity and confirmed authority
 
-[AIP-0001](../proposals/AIP-0001-delegation-v1.md) defines the proposed grant identity, owner
+[AIP-0001](../proposals/AIP-0001-delegation-v1.md) specifies the grant identity, owner
 permission-generation context, total remaining allowance and height bounds. Its scoped-delegation design
 draws on the wallet-execution permissions discussed in [ERC-7715](https://eips.ethereum.org/EIPS/eip-7715),
 expressed through AIBRC rules and Bitcoin heights. Canonical confirmation determines when a grant or
@@ -246,7 +246,7 @@ revocation becomes effective.
   Cross-chain asset movement and settlement require their own arrangements. Bitcoin Core validates Bitcoin
   transactions while metaprotocol implementations interpret the asset rules.
 - **Authority scope:** current public API and MCP tools are read-only. Application authorization and native
-  Agent Key govern different state and asset scopes. The first grant proposal uses a total allowance and
+  Agent Key govern different state and asset scopes. The specified first grant version uses a total allowance and
   leaves funds in the owner's balance; a valid remaining grant can cover later deposits. Periodic budgets,
   recipient restrictions and control of LP positions or native BTC require separately defined authority.
 - **Signing and recovery:** the core authorization input rejects SINGLE; the application's block exchange

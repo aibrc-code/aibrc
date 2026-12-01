@@ -120,10 +120,10 @@ Start with work people value: explain a trade's cost, organize a community distr
 purchase. Existing public interfaces, account transfers and local R1 calculations give builders the pieces
 to make those assistants. The user reviews the actual operation through an application or wallet.
 
-**Next: Agent Key.** The proposal lets an owner authorize a specified asset, total allowance and valid
+**Agent Key (AIP-0001): Specified (v4.3).** The specification lets an owner authorize a specified asset, total allowance and valid
 block range. The Agent uses its own working key for authorized transfers while the owner keeps the owner key.
 
-**The Agent Key delegation proposal draws on the scoped wallet-execution permission model discussed in
+**The Agent Key specification draws on the scoped wallet-execution permission model discussed in
 [ERC-7715](https://eips.ethereum.org/EIPS/eip-7715), adapted to Bitcoin block heights and AIBRC asset rules.**
 
 ```text
@@ -190,7 +190,7 @@ wire bounds  = 1 tx · 1 marker · ≤ 480 B · ≤ 25 allocations
 ```
 
 The [Smart Covenant chapter](docs/04-smart-covenant.md) explains the current R1 rule template, X1 external
-references and proposed Agent Key. The [application guides](docs/07-applications.md) explore what builders can
+references and [Agent Key, specified in AIP-0001](proposals/AIP-0001-delegation-v1.md). The [application guides](docs/07-applications.md) explore what builders can
 create on that foundation.
 
 ## Five ways to understand AIBRC
@@ -209,8 +209,9 @@ create on that foundation.
 | --- | --- |
 | **Live core** | Deploy, Transfer, supported script accounts and canonical-state calculation in the reference implementation |
 | **Application examples** | Shared-root issuance, the R1 rule template, X1 external references and the specific AIBRC–BTC collaborative exchange path |
-| **R1 (application layer, Live)** | Fee, rule-fee routing and buyback calculation standard, executed by applications (executors). Not an L1 indexer consensus rule. Agent Key (AIP-0001), spending limits, whitelists and timelocks remain Proposed. |
-| **Proposed AIPs** | Agent Key, multi-asset transfers, locks, bindings, attestations, checkpoints, conditional settlement and verification rewards |
+| **R1 (application layer, Live)** | Fee, rule-fee routing and buyback calculation standard, executed by applications (executors). Not an L1 indexer consensus rule. Spending limits, whitelists and timelocks remain Proposed. |
+| **Agent Key (AIP-0001), Specified (v4.3)** | Reference oracle and test vectors published. Activation height to be assigned. |
+| **Proposed AIPs** | Multi-asset transfers, locks, bindings, attestations, checkpoints, conditional settlement and verification rewards |
 | **Research** | Resident Agents, Living Assets, richer financial applications and selective disclosure |
 
 “Live” identifies the referenced implementation, not a statement that every application is deployed or every

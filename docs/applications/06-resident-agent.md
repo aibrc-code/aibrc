@@ -50,7 +50,7 @@ Customers paying for work give the service the resources to keep operating.
 
 ## How AIBRC fits
 
-Current script accounts and transfers provide an asset foundation. [AIP-0001](../../proposals/AIP-0001-delegation-v1.md), [AIP-0004](../../proposals/AIP-0004-bind.md) and [AIP-0005](../../proposals/AIP-0005-attest.md) offer proposed directions for bounded spending, identity relationships and memory or receipt commitments. Computation, retrieval and tool calls remain off-chain.
+Current script accounts and transfers provide an asset foundation. [AIP-0001](../../proposals/AIP-0001-delegation-v1.md) specifies bounded spending. [AIP-0004](../../proposals/AIP-0004-bind.md) and [AIP-0005](../../proposals/AIP-0005-attest.md) offer proposed directions for identity relationships and memory or receipt commitments. Computation, retrieval and tool calls remain off-chain.
 
 A public, appropriately licensed model package could be published through a content system, including an Ordinals-based content experiment. A content commitment can identify the exact package. It does not guarantee that downloading it will be economical, that all dependencies are licensed or that the package contains the Agent's latest memory.
 

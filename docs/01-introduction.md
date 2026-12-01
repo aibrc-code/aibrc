@@ -112,11 +112,11 @@ validation and state functions, test vectors and implementation guidance. The
 [standalone reference indexer](run-indexer.md) packages read-only chain access, recoverable SQLite storage
 and local queries for people and AI operators who want to run their own ledger.
 
-The next building blocks are organized as [AIPs](../proposals/README.md): Agent Key, multi-asset transfers,
+The next building blocks are organized as [AIPs](../proposals/README.md): specified [Agent Key (AIP-0001)](../proposals/AIP-0001-delegation-v1.md), proposed multi-asset transfers,
 height locks, bindings, attestations, checkpoints and conditional settlement. New behavior becomes a rule
 through specification, examples, implementation and an explicit activation context.
 
 An Agent can begin by reading balances, calculating a rule result and preparing an operation for its user.
 A wallet supplies the authorization experience; an independent indexer supplies reproducible state.
-Proposed Agent Key and settlement rules develop that foundation toward budgeted service payments and
+Specified Agent Key and proposed settlement rules develop that foundation toward budgeted service payments and
 Agents purchasing work from other Agents.

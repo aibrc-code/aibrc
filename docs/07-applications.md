@@ -119,7 +119,7 @@ execution calls for explicit permissions and delivery conditions. This is the de
 | --- | --- | --- | --- |
 | Current foundations | Asset display, fixed-supply issuance, transfers, single-asset distributions, public data inspection | Deploy/Transfer rules, canonical state, decoder and the [reference RPC/SQLite indexer](run-indexer.md) | Wallet integration, the operator's Bitcoin-node configuration and product interfaces |
 | Application-layer pilots | Trading and LP assistants, community-budget preparation, paid analysis and verification | Existing assets, local R1 calculations, user approval and attributable application records | Delivery, signing boundaries, inventory policy and exception handling |
-| New protocol instructions | Agent Key, asset locks, multi-asset allocation, typed relationships and Living Asset state | Proposed grants, locks, bindings, statements and settlement conditions | Specifications, vectors, implementation, review and activation |
+| New protocol instructions | Agent Key, asset locks, multi-asset allocation, typed relationships and Living Asset state | Specified Agent Key grants alongside proposed locks, bindings, statements and settlement conditions | Agent Key review and activation, with specifications, vectors and implementation for proposed additions |
 | Full financial infrastructure | Stable-value assets, collateralized lending, liquidation markets and BTC strategy treasuries | Asset identity and a possible rules substrate | Reserves, legal rights, data sources, liquidation, funding and custody arrangements |
 
 R1 is the **first-generation Smart Covenant rule template**. It publishes fee calculations, rule-fee
@@ -137,10 +137,10 @@ version path with the **15 future-topic directions** and their proposal entry po
 | --- | --- | --- |
 | Current tools | Read-only public API/MCP inputs and local R1 calculations; prepare a trade, LP adjustment, payment or distribution | The user reviews and signs through the relevant application or wallet |
 | Future application authorization | An application-defined mandate for actions, assets, budgets, recipients and expiry | The application's executor checks the mandate and the Agent's working credential |
-| Proposed protocol Agent Key | A native grant for one asset, a cumulative allowance, valid block heights and confirmed revocation | The Agent signs with its own working key; shared protocol rules check the exact grant |
+| Protocol Agent Key, Specified (v4.3) | A native grant for one asset, a cumulative allowance, valid block heights and confirmed revocation | The Agent signs with its own working key; shared protocol rules check the exact grant |
 
 These stages have different scopes. Application LP positions and native BTC wallets need the authority
-defined by their own systems. Native Agent Key's first proposal concerns the specified AIBRC asset and a
+defined by their own systems. Native Agent Key's first specification concerns the specified AIBRC asset and a
 total allowance; additional recipient, price or periodic-budget restrictions require their own rules.
 
 R1 supplies calculations, while the application handles pricing, execution, custody and locking. Service
@@ -179,7 +179,7 @@ and a real-world right needs an identifiable issuer and enforceable terms.
 | [01 · Wallets and Asset Management](applications/01-wallets.md) | Live components | Explain an exact transfer before the user signs |
 | [02 · Indexers, Explorers and Data Services](applications/02-indexers.md) | Live components | Return a result with its canonical-chain and rule context |
 | [03 · Payments, Distribution and Stable-Value Assets](applications/03-payments.md) | Live payments; Proposed multi-asset; Research stable finance | Reconcile a single-asset distribution without double payment |
-| [04 · Bounded Agent Assistants](applications/04-delegated-agents.md) | Current read/calculation tools; future application authorization; Proposed Agent Key | Prepare a specific service payment for user approval |
+| [04 · Bounded Agent Assistants](applications/04-delegated-agents.md) | Current read/calculation tools; future application authorization; Specified Agent Key | Prepare a specific service payment for user approval |
 | [05 · Task Markets and Verifiable Receipts](applications/05-task-markets.md) | Application products to build; Proposed protocol receipts | Link a paid task to its delivery, acceptance and payment records |
 | [06 · Bitcoin Resident Agent](applications/06-resident-agent.md) | Research | Operate one paid service with an explainable budget and handover |
 | [07 · DAO and Community Treasuries](applications/07-treasuries.md) | Research | Compare approved budgets, transfers and delivery records |
