@@ -20,7 +20,7 @@ ASSET_FIELDS = ("assetId", "name", "network", "totalSupply", "deployTxid",
 CHANGED_TABLES = ("balances", "grants", "grantGroups", "ownerEpochs")
 SIX_KEYS = ("grantId", "debitedAccount", "signingAccount", "assetId", "operation", "cleanup")
 DEFAULT_FIXTURES = Path(__file__).resolve().parents[2] / "vectors" / "agent-key" / "expectations.json"
-RULES_SHA256 = "94d60975ad573c14b3491b5804b23e66324c0be1da1119df00c0e2245900ff43"
+RULES_SHA256 = "c015a09ca5972c0d4acbb49e9af6fb7a9ca6e4ec67e304f965dbb9ae7b366e9f"
 UNKNOWN = "UNKNOWN"
 
 

@@ -26,12 +26,12 @@ On wire version 1, Deploy and Transfer keep their opcodes `01` and `02`. Table s
 
 | Operation | Opcode | Body, in byte order | Total bytes |
 | --- | ---: | --- | --- |
-| `delegate` | `03` | Owner input index `u16`, full asset ID (32 B), Agent output index ULEB128(`u16`, 1–3 B), total cap ULEB128(`u128`, 1–19 B), `expiry` `u32`, `expectedContext` (11 B, no length prefix) | 60–80 |
+| `delegate` | `03` | Owner input index `u16`, full asset ID (32 B), Agent output index ULEB128(`u16`, 1–3 B for a valid encoding), total cap ULEB128(`u128`, 1–19 B for a valid encoding), `expiry` `u32`, `expectedContext` (11 B, no length prefix) | 60–80 |
 | `revoke` | `04` | Owner input index `u16`, full grant ID (32 B) | 43 |
 | `transfer_for` | `05` | Agent input index `u16`, allocation count `u8`, full grant ID (32 B), then that many (receiver output index ULEB128(`u16`), amount ULEB128(`u128`)) pairs | 44 B fixed, at least 46 B overall |
 | `revoke_all` | `06` | Owner input index `u16` | 11 |
 
-A delegated payment has 1–25 allocations. A pair consumes 2–22 bytes. The 80-byte relay-compatibility profile leaves 36 bytes after the fixed 44 on a delegated payment. Pairs of 2, 5 and 22 bytes fit 18, 7 and 1 times respectively. The protocol limit is 480 bytes. The 80/81 boundary selects a relay profile, and 480/481 is the parser boundary.
+A delegated payment has 1–25 allocations. A valid allocation pair consumes 2–22 bytes. The 80-byte relay-compatibility profile leaves 36 bytes after the fixed 44 on a delegated payment. Pairs of 2, 5 and 22 bytes fit 18, 7 and 1 times respectively. The protocol limit is 480 bytes. The 80/81 boundary selects a relay profile, and 480/481 is the parser boundary.
 
 ### Unsigned integer decoding
 
@@ -93,7 +93,7 @@ The `0x00` is the ordinal of the transaction's only effective state instruction.
 
 ### Context commitment
 
-`currentRemaining` is the remaining amount of the group's stored grant in the pre-state, provided that `grantE` equals the full current epoch. Use this amount for current-epoch records that are too early to spend or have expired as well. Use zero when the group has never had a grant, the current-epoch record has been exhausted or revoked, or only an old-epoch record exists. A stored record has a positive remaining amount.
+`currentRemaining` is the remaining amount of the group's stored grant in the pre-state, provided that `grantE` equals the full current epoch. Use this amount for current-epoch records that are too early to spend or have expired as well. Use zero, encoded as 16 `00` bytes in the preimage, whenever the group's pre-state contains no stored row whose `grantE` equals the current epoch. Examples include a group that has never had a grant, a current-epoch grant that was exhausted or revoked, a group with only an old-epoch row, and a group whose old-epoch row was removed by cleanup. A stored record has a positive remaining amount.
 
 Encode this context amount as exactly 16 big-endian bytes, with zero padding at the left. It is a hash preimage field. Cap and payment amounts on the wire use ULEB128. The context message is `1 + 5 × 32 + 16 = 177` bytes, or 241 bytes with both tag hashes. The grant carries the first 11 raw digest bytes, including for an initial group. There is no bypass value. A mismatch of the committed epoch, revision or remaining amount gives `GRANT_CONTEXT_MISMATCH`. This is an 88-bit truncated binding. It allows collisions and does not establish when a signature was made. A future confirming block unknown at signing time also leaves the new revision or epoch unknown. A grant depending on a prior update must bind the state after that update, and independent groups can advance in one block.
 
@@ -147,7 +147,7 @@ Use the selected input as the signing Agent. After structure and step 1.1 pass, 
 | 5.7 | Gross total is within remaining allowance | `ALLOWANCE_EXCEEDED` |
 | 5.8 | Gross total is covered by the owner's pre-state balance | `INSUFFICIENT_BALANCE` |
 
-Use the exact grant instance and compare its full epoch to the owner's current epoch. Compare against the owner's pre-state balance before crediting the new allocations. On success, apply the owner debit, recipient credits and allowance consumption together. The state applies net changes per account, combining identical output indexes and recipients as needed, while retaining the original allocation detail. Allocation to the owner reduces the allowance by its gross amount even when the owner's net balance change is smaller. The maximum `u128` cap is finite and is decremented like every other cap. On exhaustion, immediately remove the grant and retain the group revision. Payments do not write an epoch or revision.
+Use the exact grant instance and compare its full epoch to the owner's current epoch. Compare against the owner's pre-state balance before crediting the new allocations. On success, apply the owner debit, recipient credits and allowance consumption together. The state applies net changes per account, combining identical output indexes and recipients as needed, while retaining the original allocation detail. Allocation to the owner reduces the allowance by its gross amount even when the owner's net balance change is smaller. A grant capped at the maximum `u128` still has a finite allowance. Payments consume its remaining allowance like any other grant, while the stored cap continues to record the original grant amount. On exhaustion, immediately remove the grant and retain the group revision. Payments do not write an epoch or revision.
 
 A zero balance alone never removes a grant. After receipt of more units, an existing grant with the correct instance, full epoch, usable heights and remaining amount can spend again. Receipts do not restore an expired, revoked, exhausted, replaced or old-epoch grant. Already confirmed spending may reduce remaining allowance without changing `E` or `G`, so it invalidates a replacement signed for a different remaining amount.
 
@@ -157,7 +157,7 @@ Apply each transaction to its actual canonical pre-state in original block `txIn
 
 On a chain change, roll back the orphaned state, including grants, their remaining amounts, group revisions, owner epochs, balances and the current results. Then replay the winning branch under its own canonical heights and transaction order. Restore spending authority if the winning state allows it. A retained archived result has its original branch coordinates. A previous result has no authority to supply current state. An early payment confirmed in `H` fails and consumes its Bitcoin inputs and fee, so spending later needs available inputs. At the earliest spending position `H + 1`, a two-block reorganization can also replace `H`. In general, removing the old grant block when the old tip is at or after `H` requires rolling back `old tip − H + 1` blocks. Replacing only the payment block can still change its result through ordering, balance or the expiry boundary.
 
-The same signed payment can apply at most once on a canonical branch. At most one of two transactions spending the same Bitcoin input can be included on that branch. Payments re-signed with independent inputs can both apply if the rules still allow them. When reconciling a fork, observe the actual result of each transaction at its own position. Bitcoin replacement policy, transaction version and fee effects can influence inclusion, without changing AIBRC validation. A replacement is not automatically bound to another instance in the same grant group.
+The same signed payment can apply at most once on a canonical branch. At most one of two transactions spending the same Bitcoin input can be included on that branch. Payments re-signed with independent inputs can both apply if the rules still allow them. When reconciling a fork, observe the actual result of each transaction at its own position. Bitcoin replacement policy, transaction version and fee effects can influence inclusion, without changing AIBRC validation. Every delegated payment, including a Bitcoin replacement transaction, uses the exact grant ID written in its body. The protocol performs no automatic reassignment within the grant group.
 
 ## Canonical state and snapshots
 
@@ -181,7 +181,7 @@ For a marked transaction actually interpreted as version 2, retain the original 
 
 ### Result fields
 
-Write all six keys only when the network has reached `K`, exactly one marker is extracted normally, the header, actual payload size and network checks at 0.2 pass, and the interpreter has selected wire version 2. Otherwise keep the original result format with all six keys absent. Examples include duplicate markers, a pre-activation version 2, a wrong network, a payload over 480 bytes, extraction failure and ordinary version 1. A block held at `NEEDS_UPGRADE` has no fabricated transaction result. Activated version 2 with an unknown opcode has the six-key format.
+Write all six keys only when the network has reached `K`, exactly one marker is extracted normally, the header, actual payload size and network checks at 0.2 pass, and the interpreter has selected wire version 2. Otherwise keep the original `{status, reason, assetId?}` result shape, with `assetId` governed by version 1 rules. Version 1 `APPLIED` Deploy and Transfer results include `assetId`. The early `NO_OP` cases in the table carry only `status` and `reason`. A block held at `NEEDS_UPGRADE` has no fabricated transaction result. Activated version 2 with an unknown opcode has the six-key format.
 
 For a recognized operation, an original reference is available only when the actual pushed body has its full fixed prefix. The prefixes are 34 bytes for `delegate` (input and asset ID), 34 for `revoke` (input and grant ID), 2 for `revoke_all`, and 35 for `transfer_for` (input, count and grant ID). Preserve these references even when a later field fails or the declared length differs, using the actual body's bytes. Do not combine partial references or run additional validation beyond the failure point to fill the result. `signingAccount` is available only after all structure checks and step 1.1 pass. For `revoke` and `transfer_for`, the owner and asset from state become available only after the grant row has been found in the authoritative pre-state and the role check matches.
 
@@ -189,7 +189,8 @@ In the table, `I` is the complete referenced ID, `J` the ID newly derived by an 
 
 | Operation and first failure or success | grantId | debitedAccount | signingAccount | assetId | operation | cleanup |
 | --- | --- | --- | --- | --- | --- | --- |
-| Outside the activated V2 result format | absent | absent | absent | absent | absent | absent |
+| Outside the activated V2 result format, `NO_OP` for duplicate markers, V2 before `K`, wrong network, payload over 480 B or extraction failure | absent | absent | absent | absent | absent | absent |
+| Version 1 `APPLIED` Deploy or Transfer, original result shape | absent | absent | absent | present under version 1 rules | absent | absent |
 | V2, unknown opcode at 0.3 | null | null | null | null | null | false |
 | Delegate, failure at 0.3, incomplete actual fixed prefix | null | null | null | null | delegate | false |
 | Delegate, failure at 0.3 or 0.4, complete actual fixed prefix | null | null | null | X | delegate | false |
