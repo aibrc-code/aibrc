@@ -48,9 +48,6 @@ vectors does not validate an application's custody, economics or market behavior
 - Atomic Bitcoin inclusion does not guarantee that every protocol accepts its
   asset leg. Each leg and its consideration must be checked. A presigned Bitcoin
   transaction does not reserve an AIBRC script account's future balance.
-- A root, checkpoint, timestamp and independent recomputation establish
-  different facts. None alone proves reserve coverage, application compliance
-  or the reliability of an external service.
 - The SDK holds no keys and implements no wallet, custody, broadcasting, funds
   ledger or production index service. Its structural parser does not validate
   arbitrary Bitcoin scripts.
