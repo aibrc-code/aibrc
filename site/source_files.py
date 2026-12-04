@@ -2,12 +2,13 @@
 from pathlib import Path
 import json
 import subprocess
+import sys
 from mkdocs.structure.files import File, Files
 
 ROOT = Path(__file__).resolve().parent.parent
 ROOT_PAGES = (
     "README.md", "TRUST_MODEL.md", "CONTRIBUTING.md",
-    "THIRD_PARTY_NOTICES.md", "LICENSE-CODE", "LICENSE-DOCS", "llms.txt",
+    "THIRD_PARTY_NOTICES.md", "LICENSE-CODE", "LICENSE-DOCS", "llms.txt", "llms-full.txt",
 )
 SOURCE_DIRS = ("docs", "spec", "proposals", "merkle", "vectors", "config", "reference")
 SDK_FILES = ("packages/protocol/README.md", "packages/protocol/package.json",
@@ -79,6 +80,7 @@ def on_page_markdown(markdown, page, config, files):
 
 
 def on_pre_build(config):
+    subprocess.run([sys.executable, str(ROOT / "scripts/generate-llms.py"), "--check"], cwd=ROOT, check=True)
     # Also covers the existing Cloudflare command that invokes MkDocs directly.
     # Install only pinned protocol dependencies; no npm lifecycle install scripts.
     subprocess.run(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=ROOT, check=True)

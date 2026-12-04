@@ -1,0 +1,1290 @@
+# AIBRC
+
+AIBRC balances live at Bitcoin addresses, so a BTC payment and an AIBRC transfer instruction can be written into one Bitcoin transaction and co-signed through PSBT: a single-transaction atomic exchange on Bitcoin L1. AiBTC Block Swap is a live application of this path. See: https://aibrc.io/docs/05-cross-protocol/#psbt-coordinate-a-signed-exchange
+
+This file describes AiBTC.BOT (aibtc.bot, documentation at aibtc.io) and the AIBRC protocol (aibrc.io). Projects with similar names on other domains are unrelated.
+
+Source: https://aibrc.io/docs/00-overview/
+
+# AIBRC · Covenant Inscription
+
+**From Assets in Your Address to an Agent Economy on Bitcoin.**
+
+AIBRC records native asset balances on accounts associated with Bitcoin addresses. One account can hold
+several AIBRC assets, with public rules for issuance, authorization and transfer.
+
+For an Agent, that means a clear starting point: which asset, which account and how much. Smart Covenant
+connects that asset foundation with reusable rules, so a tool can explain costs and prepare work for its
+user. R1 is the first fixed rule template; executors apply its public calculations to trades, fee routing and buybacks.
+
+Its wider goal is common standards for assets, accounts and Agent applications across the Bitcoin ecosystem.
+Shared interfaces let tools and applications build on one another while each protocol keeps its native
+rules. Smart Covenant and proposed Agent Key extend that direction toward programmable relationships and
+scoped authority. Bitcoin L1 supplies the transactions and canonical history that independent indexers use
+to reproduce the asset state.
+
+Bitcoin's culture begins with open rules and the ability to verify them. AIBRC carries that instinct into
+five connected areas: ecosystems, Agents, people, economic activity and independent verification.
+
+```text
+People and Agents express an intent
+  ↓
+Wallets and applications prepare and authorize it
+  ↓
+AIBRC · assets, accounts and Smart Covenant
+  ↓
+Bitcoin L1 · transactions and canonical history
+  ↓
+Independent indexers derive the asset result
+```
+
+Current core rules, application examples, AIPs and research are listed in the
+[capability map](https://aibrc.io/#current-core-and-protocol-evolution).
+
+## Ecosystems: many protocols, one interaction language
+
+**The friction:** a community can share a culture while its wallets, asset rules and markets remain separated
+across protocols. Every application then spends more effort rebuilding adapters.
+
+BRC-20, Runes and AIBRC can evolve under their own rules. AIBRC aims to help wallets, markets and Agents reuse
+ways to identify, read and interact with assets, reducing the need to rebuild tools for every protocol.
+Shared-root issuance and cross-protocol exchange are distinct application directions built on that common
+foundation.
+
+Shared standards in blockchain ecosystems show the value of reusable wallets, developer tools and
+application infrastructure. [ERC-20](https://eips.ethereum.org/EIPS/eip-20) is one familiar reference for that
+principle. AIBRC applies it to Bitcoin while preserving each external protocol's asset identity and validity
+rules.
+
+One optional application is shared-root issuance, demonstrated by the first application: assets issued
+under different standards can have a verifiable common origin. This illustrates one use of the shared
+foundation, not a requirement for every asset or interface:
+
+```text
+A shared Bitcoin root
+  ├─ AIBRC · Covenant Inscription
+  ├─ BRC-20 · inscription path
+  └─ Runes · etching path
+       ↓
+Shared origin + protocol-specific interpretation
+       ↓
+Wallets · quotes · markets · Agents
+```
+
+A future exchange application could let a holder request one exact asset for another, receive competing
+quotes and authorize the agreed exchange. An online provider contributes real inventory; asset-specific
+checks establish delivery. The direction is read and route, quote and exchange, then broader market
+collaboration through proposed settlement conditions.
+
+**Technical line for this shared-root example:** `shared origin + exact asset IDs + native validators → common interaction`.
+
+Read [shared-root issuance and cross-protocol settlement](https://aibrc.io/docs/05-cross-protocol/).
+
+## Agents: a mandate instead of the owner key
+
+**The friction:** useful automation needs permission to act, while an owner needs control over what it may spend.
+
+**Give Agents the Task. Put Boundaries in the Rules.**
+
+Begin with a concrete task: prepare a data purchase, explain the cost of a trade or organize a community
+distribution. Public interfaces supply information, the [R1 calculator](https://aibrc.io/reference/r1/) supplies
+repeatable fee calculations, and the user reviews the operation through an application or wallet.
+
+AIBRC's current authorization model identifies which Bitcoin input authorizes an asset operation. Proposed
+[Agent Key](https://aibrc.io/docs/04-smart-covenant/#agent-key-give-an-agent-a-clear-mandate) extends
+that foundation to a grant: authorize an Agent or another script account for a specified asset, total
+allowance and block-height interval. The owner keeps the owner key; the delegate operates with its own key.
+
+The proposal draws on the wallet-execution permissions discussed in
+[ERC-7715](https://eips.ethereum.org/EIPS/eip-7715), with AIBRC's own asset, allowance and Bitcoin-height rules.
+Separate working authority lets an Agent coordinate tasks without receiving the owner's private key.
+[Smart-account modules](https://docs.safe.global/advanced/smart-account-modules) provide another example of
+why that separation is useful.
+
+For example, a community holding 10,000 tokens could authorize an operating Agent to spend at most
+1,000 tokens during a defined height interval. A data supplier receives payment for work; members can inspect the
+grant and transfers. Additional conditions for recipients or delivery are separate Smart Covenant extensions.
+
+```text
+Community owner
+  ↓ approves asset + total allowance + valid heights
+Agent's working key
+  ↓ prepares and signs permitted transfers
+Service providers
+  ↓ deliver data, tools or other agreed work
+Receipts and records support review
+```
+
+The same foundation could support market operators, treasury assistants and Agents purchasing services from
+one another. Identity, attestations and conditional settlement develop that path toward a wider economic loop.
+
+R1's published rule text names 15 extension directions. Its first-generation scope gives the framework a
+concrete starting point; future R2, R3 and other templates can define new rules under their own identities.
+The [version and direction map](https://aibrc.io/docs/04-smart-covenant/#built-to-evolve-r1-r2-and-beyond) links those topics to
+the relevant proposals and application guides.
+
+**Rule sketch · proposal:** `grantId + owner permission generation + asset + allowance + height bounds`.
+
+## People: one account, several native assets
+
+**The friction:** an asset action is harder to explain when users must also track which particular BTC output
+carries the asset and which leftover output preserves it.
+
+One Bitcoin address can hold multiple native AIBRC assets. Their balances belong to the script-derived
+account, not individual satoshis. Ordinary BTC spending does not move a balance simply by consuming a UTXO.
+A Transfer specifies the asset and the quantities allocated to recipient outputs; the remaining asset
+balance stays with its account.
+
+```text
+One supported Bitcoin script account
+  ├─ AIBRC asset A balance
+  ├─ AIBRC asset B balance
+  └─ AIBRC asset C balance
+
+Send part of A → recipient receives the allocation
+                original account keeps the remainder
+```
+
+This gives Bitcoin assets the balance-oriented interaction familiar from account-based applications. BTC
+still uses UTXOs for transaction funding and network fees. External BRC-20 and Runes balances retain their
+native models and can be presented alongside AIBRC through common interfaces.
+
+Current Transfer can allocate one asset to up to 25 entries within the payload limit. Proposed multi-asset
+operations, locks and delegation extend the workflow toward richer asset interactions. A wallet could explain
+“send 2,000 to B and 3,000 to C,” prepare the exact transaction and verify its result after confirmation.
+
+Supported mainnet scripts are **P2TR/Taproot** (`bc1p…`) and **P2WPKH/single-key Native SegWit** (`bc1q…`).
+Actual script bytes determine support; some `bc1q…` addresses represent other scripts. The
+[account chapter](https://aibrc.io/docs/02-protocol-model/#supported-mainnet-addresses) explains account identity and authorization.
+
+**Technical line:** `account = TaggedHash("AIBRC/account/v1", scriptPubKey)`.
+
+## Economics: bring real work and capital into the loop
+
+**The friction:** an asset launch can attract attention without establishing who pays for a service, who
+supplies capital or how the next round of work is funded.
+
+Current assets and transfers provide a common economic base. Smart Covenant application rules, followed by
+proposed grants, locks, receipts and conditions, create paths toward familiar Web3 businesses on Bitcoin.
+The opportunity is to connect participants with actual roles and revenue.
+
+| Business | A practical Bitcoin-oriented scenario | Who pays and who earns | Development path |
+| --- | --- | --- | --- |
+| Market making | Several providers quote an exact cross-protocol exchange from their inventories | Traders pay a spread; providers manage execution and inventory risk | Read-only discovery and online quotes, then conditional settlement |
+| Lending and risk management | A service monitors collateral and prepares permitted repayment or liquidation actions | Borrowers pay financing costs; operators earn for the service they provide | Research with debt, pricing, collateral control and liquidation rules |
+| Asset and liquidity management | An Agent explains positions and prepares approved adjustments | Users pay for useful analysis or management; capital supplies an actual market service | Analysis first, then independently scoped operating authority |
+| Game-asset operations | A guild manages equipment and player access through explicit usage rights | Players and game customers fund the activity; owners and operators supply assets and work | Research combining identity, rights, locks and game integration |
+| Agent-to-Agent commerce | A research Agent buys data and a verification Agent checks it | Customers pay for results; service revenue funds compute and maintenance | Paid services and receipts, followed by bounded delegation |
+
+For example, a quote provider buys a fresh asset-validity check before offering an exchange. The data service
+earns for reducing execution errors; its income pays for continued indexing. That useful purchase can create
+demand for verification, payment tools and additional services around it.
+
+```text
+Real demand → service or liquidity → payment
+  → checkable delivery → operating income
+  → computation, data and maintenance → more useful work
+```
+
+Bitcoin supplies money and a verifiable history. Agents supply computation and coordination. AIBRC connects
+asset identities, rules and authority: the foundations of a Bitcoin–Agent double helix. The
+[application guides](https://aibrc.io/docs/07-applications/) develop these businesses and their dependencies.
+
+**Economic line:** `customer value → payment → delivery evidence → revenue → next service`.
+
+## Indexing: let every terminal become a verifier
+
+**The friction:** a balance page is convenient, but a person should also have a path to check how that balance
+was calculated and compare it with another implementation.
+
+**Don't trust, verify.**
+
+AIBRC's current core derives asset state from canonical Bitcoin transactions and produces a canonical state
+hash. Independent indexers can compare the same block and rule context, locate a disagreement and recompute
+it. This makes open verification part of the asset foundation.
+
+The [standalone reference indexer](https://aibrc.io/docs/run-indexer/) already provides a read-only Bitcoin Core connection,
+recoverable SQLite storage and local queries. People and AI operators can follow the same runbook and
+isolated walkthrough to get started.
+
+Proposed Merkle proofs take the next step toward light clients: a wallet or personal Agent could verify an
+account record against an accepted root without downloading the whole state. The reference uses a separate
+proof format; its size and root-acceptance conditions are explained in [extensions](https://aibrc.io/docs/08-extensions/).
+Compact, kilobyte-scale verification is the research direction, not a fixed-size promise for today's state hash.
+
+```text
+Bitcoin blocks + AIBRC rules
+  ├─ Independent indexer A
+  ├─ Independent indexer B
+  └─ Independent indexer C
+       ↓ compare the same block and commitment
+Wallet · personal terminal · Agent
+       ↓ proposed local proof
+Check the account record that matters
+```
+
+The analogy is a state proof or light client: the device checks a defined cryptographic statement with its
+chain context. An Agent can help obtain evidence, run deterministic tools and explain the result. The
+calculation, rather than the model's confidence, supplies the verification.
+
+**Current line:** `same canonical blocks + same rules → same stateHash`.
+
+**Proof sketch · proposed:** `accepted root + account record + proof → verify`.
+
+Today: run the reference indexer yourself and compare the state hash at the same height.
+
+Next (proposed): each runner signs and publishes a checkpoint for a confirmed height ([AIP-0006](https://aibrc.io/proposals/AIP-0006-checkpoint/)), optionally committed to Bitcoin. [Merkle proofs](https://aibrc.io/merkle/STATE_PROOF_REFERENCE/) let a wallet or Agent check one balance without the whole state.
+
+Vision: signed results from many independent runners gather in one public place, where wallets, exchanges and Agents compare them directly. Light nodes can take part without a full Bitcoin node.
+
+Witnessing, not consensus.
+
+## The language that connects the five
+
+| Term | Why it matters |
+| --- | --- |
+| **Covenant Inscription** | A Bitcoin-native asset expressed through AIBRC's instructions and script-account balances |
+| **Unified protocol** | Gives independent implementations the same asset rules to interpret |
+| **Account abstraction** | Separates protocol asset balances from BTC UTXO inventory and makes authority explicit |
+| **Shared application language** | Lets wallets, markets and Agents build reusable interactions |
+| **Smart Covenant** | Connects identified rules, parameters, authority and the executor responsible for applying them |
+| **Shared-root issuance** | Preserves a verifiable common origin across different issuance standards |
+| **Agent Key** | Proposes a limited operating mandate without sharing the owner key |
+| **Open verification** | Gives every result a path back to public rules, data and reproducible calculation |
+| **Bitcoin–Agent double helix** | Connects open money and verifiable history with useful services and sustainable operating demand |
+
+Continue with the [background](https://aibrc.io/docs/01-introduction/), [account model](https://aibrc.io/docs/02-protocol-model/),
+[Smart Covenant](https://aibrc.io/docs/04-smart-covenant/), [protocol statement](https://aibrc.io/docs/99-closing/) or
+[glossary](https://aibrc.io/docs/glossary/).
+
+Source: https://aibrc.io/docs/05-cross-protocol/
+
+# 05 · Cross-protocol interaction and settlement
+
+## Compatibility, not replacement. Aggregation, not fragmentation.
+
+**Different Protocols. Shared Application Foundations.**
+
+An Agent working for a Bitcoin community may need to find its related assets, compare quotes and prepare
+an exchange. Its user wants a clear view of the assets and the result. Common interfaces can make those
+tasks familiar across wallets and markets while BRC-20, Runes and AIBRC retain their native rules.
+
+AIBRC's direction is a shared application language for asset identity, account information, rules and
+operations. This gives builders a way to reuse discovery and market tools across projects. Optional
+shared-root issuance adds verifiable common ancestry; an external contract reference can connect an asset
+with a related application on another network.
+
+| Stage | Scope |
+| --- | --- |
+| Current reference | AIBRC asset identity and account rules; X1's external chain and contract coordinates |
+| Application examples | Shared-root issuance and the specific AIBRC–BTC collaborative block-exchange path |
+| Application direction | Common asset views, quote discovery and adapters that check each protocol's native operations |
+| Proposed / Research | General cross-protocol conditional settlement and long-lived unattended offers; [AIP-0007](https://aibrc.io/proposals/AIP-0007-conditional/) explores settlement conditions |
+
+## Identify the asset before discussing its price
+
+### Independent asset identity · Live (AIBRC core)
+
+An Agent can resolve an AIBRC asset's ID, deployment identity and locator in canonical-chain context. A
+wallet can pair its readable name with that exact identity, helping users distinguish assets with similar
+names. An adapter for another protocol supplies that protocol's identifiers and validity rules.
+
+`network + asset identity + current canonical context`.
+
+The rules are in [§7 of the specification](https://aibrc.io/spec/AIBRC_PROTOCOL_V0.25/). For AIBRC account abstraction,
+**balances live on script-derived accounts; authority is a protocol rule**. Shared interfaces describe
+those properties precisely so tools can work with each asset's actual ownership and transfer model.
+
+### Shared-root issuance
+
+An application can derive issuance paths under different asset standards from a common Bitcoin root
+transaction. A community can give wallets and Agents a way to trace related assets to the same origin,
+while keeping their individual identities visible.
+
+`common root transaction → parallel issuance paths → independent protocol validity`.
+
+```text
+Bitcoin root transaction
+  ├─ AIBRC Deploy → native asset and script account
+  ├─ BRC-20 commitment → inscription reveal
+  └─ Runes commitment → reveal and Runestone
+
+Each path → its own protocol rules and confirmation
+```
+
+A community dashboard could present the family together, link each deployment and show the relevant
+balances through native data sources. The benefit is a clearer provenance view and less repeated discovery
+work across applications. Independently issued assets can also use a common interface.
+
+### What a shared asset interface gives builders
+
+| Approach | What it connects | What wallets and Agents can reuse |
+| --- | --- | --- |
+| **AIBRC shared-root launch** | AIBRC, BRC-20 and Runes issuance paths that share a Bitcoin root | A common starting point for finding related assets, plus each protocol's asset and balance data |
+| **AIBRC–BTC Block Swap** | Wallet payment and asset delivery in a single Bitcoin transaction | A PSBT workflow for reviewing and signing the transaction |
+| **ERC-20 tooling** | Token contracts that expose a common interface | Balance reads, transfers and wallet integrations across supported EVM networks |
+| **Separate protocol launches** | Issuance and markets set up for each protocol | The existing tools and asset rules of each protocol |
+
+[ERC-20 interface](https://eips.ethereum.org/EIPS/eip-20) · [PSBT format](https://github.com/bitcoin/bips/blob/master/bip-0174.mediawiki)
+
+## Shared interfaces for useful tasks
+
+| Task | What an Agent can prepare | What the user gains |
+| --- | --- | --- |
+| Related-asset views | Resolve identities and shared ancestry, then collect each protocol's balances and source context | A recognizable asset family across wallets, community pages and markets |
+| Quote discovery | Request exact asset pairs and amounts, compare costs and quote expiry | An exchange choice expressed in familiar terms |
+| Transfer checks | Send each proposed operation to its protocol-specific validator and summarize the results | A clear account of what will be paid, delivered and checked |
+
+These are useful adapter tasks in their own right. Common asset interfaces and execution conventions helped
+public-chain wallets, libraries and application frameworks serve many projects. Bitcoin builders can reuse
+that engineering approach: define the shared questions and supply the native interpretation underneath.
+
+## External applications: follow a shared reference
+
+X1 gives an asset an external application coordinate: a chain ID and a contract address. A builder can use
+the pair to show the associated application and direct an Agent to the appropriate network tools. With the
+relevant ABI and RPC access, the Agent can inspect the rules and state that the contract exposes and explain
+how that application relates to the asset.
+
+```text
+AIBRC asset → X1 chain ID + contract address
+                         ↓
+                ABI and RPC tools
+                         ↓
+       Related application's exposed rules and state
+```
+
+This makes an external relationship discoverable and gives later application adapters a precise starting
+point. Existing contract interfaces, developer libraries and chain tools provide an engineering foundation
+for those adapters. The [X1 reference](https://aibrc.io/spec/covenants/X1/) defines the recorded format.
+
+## Online RFQ: define the exchange before signing
+
+### Request-for-quote coordination · Proposed (general cross-protocol application)
+
+An Agent can turn a request into exact assets, amounts and destinations, ask providers for expiring quotes
+and compare the total cost. The participants then prepare the transaction and protocol material for the
+selected offer. The [RFQ application guide](https://aibrc.io/docs/applications/12-cross-protocol-rfq/) follows this workflow.
+
+`request → quote → transaction reconstruction → signatures → validation`.
+
+RFQ gives applications a reusable coordination pattern. Asset-specific builders and validators supply the
+native transfer details; signers check the exact exchange they authorize.
+
+<a id="psbt-a-coordination-format-not-a-delivery-guarantee"></a>
+
+## PSBT: coordinate a signed exchange
+
+### Collaborative transactions · Live (application example)
+
+The AIBRC–BTC block-exchange application illustrates payment and asset delivery coordinated in one Bitcoin
+transaction. Participants prepare and sign the same transaction, checking their inputs, outputs and asset
+effects. PSBT provides a familiar format for that collaboration.
+
+`PSBT coordination + correct sighash coverage + protocol-leg validation`.
+
+The example has distinct input roles: the user's BTC payment input uses SINGLE, while the asset lane's
+authorization input uses DEFAULT. The core Transfer authority rules still apply to that authorization
+input. See the [core rules, §6](https://aibrc.io/spec/AIBRC_PROTOCOL_V0.25/),
+[BIP174's PSBT format and roles](https://github.com/bitcoin/bips/blob/master/bip-0174.mediawiki), and
+[BIP341's signature-message commitments](https://github.com/bitcoin/bips/blob/master/bip-0341.mediawiki#common-signature-message).
+
+### Offline offers and conditional delivery · Proposed / Research
+
+Constrained offer material could let a provider quote an exchange that another party fills later. This
+would reduce the need for continuously online counterparties. It requires conditions that keep inventory,
+payment and delivery valid together, including expiry and cancellation behavior.
+
+`conditional state transition + bounded signature template + exact settlement evidence`.
+
+[AIP-0007](https://aibrc.io/proposals/AIP-0007-conditional/) develops the settlement questions behind this direction.
+
+## A practical starting point for builders
+
+Begin with an asset view and quote-discovery tool: identify the assets, show data sources and freshness,
+and compare exact requests. Add validation for each protocol and an online signing workflow for supported pairs.
+The specific AIBRC–BTC collaboration is one application path; additional protocol pairs need their own
+builders and validators.
+
+An Agent can help find an exchange and explain its conditions before it is entrusted with execution.
+Shared interfaces let those capabilities improve across applications, while users keep a readable view of
+the task and its outcome.
+
+## Settlement conditions: four separate questions
+
+1. **Is the Bitcoin transaction valid?** Check spendability, script satisfaction and membership in the current canonical chain.
+2. **Is each asset leg valid?** Apply each protocol's asset identity, authority, balance and receiver rules.
+3. **Is the consideration bound?** Check that signatures and rules prevent a participant from retaining only the favorable half of the exchange.
+4. **What happens after reorganization or an unknown result?** Keep the operation tied to its original transaction, revalidate its chain context and resolve its result before another payment.
+
+```text
+One Bitcoin transaction confirms
+  ↓
+Interpret each protocol asset leg
+  ├─ All valid, consideration bound → exchange confirmed
+  ├─ A leg invalid → no atomic-delivery claim
+  └─ Indexing or evidence incomplete → outcome unknown
+```
+
+A shared issuance root establishes ancestry. Common price, pooled liquidity, ownership rights and redemption
+need their own application mechanisms. Each issuance and transfer leg must satisfy its native rules.
+BRC-20's transfer inscription is consumed on its first transfer; it is not reusable order authority. The
+[original BRC-20 specification](https://domo-2.gitbook.io/brc-20-experiment) describes those semantics.
+A changed or expired quote needs new review and authorization of the exact material.
+
+For a long-lived AIBRC offer, the seller's script-account balance can change before a later fill. A fully
+signed Bitcoin transaction alone cannot reserve that balance or guarantee delivery. Current AIBRC
+authorization commits to full outputs and rejects SINGLE on the asset authorization input; another asset's
+pre-signing template therefore needs its own analysis and adaptation.
+
+X1 currently records only the chain ID and address. External lookups and ABI interpretation are work for
+application tools; the reference carries no bytecode hash and does not execute the external contract or
+move assets between chains. Linking an existing lending or market contract calls for an application
+adapter, explicit authority and settlement rules in the relevant environments.
+
+Source: https://aibrc.io/TRUST_MODEL/
+
+# Trust model
+
+Bitcoin validates the chain. AIBRC derives asset state. Applications provide evidence for their own
+services. Independent implementations can check each layer against its source data and rules.
+
+## The verification chain
+
+AIBRC state calculation starts from transactions and a canonical chain validated
+under Bitcoin's rules. Bitcoin validates signatures, script spending, UTXOs and
+block consensus. This package recognizes instructions, checks protocol-level
+authorization forms and computes asset state. These are distinct layers.
+
+```text
+Validated Bitcoin chain
+  ↓ canonical order, inputs, actual previous outputs
+AIBRC recognition and authorization rules
+  ↓ valid instruction or explicit no-op
+Asset and script-account state
+  ↓ canonical serialization
+State Hash
+```
+
+**Account abstraction:** balances live on script-derived accounts; authority is a protocol rule.
+
+A witness supplied by an application is not proof of a valid Bitcoin spend.
+`deriveInputSighashType` interprets structure and signature flags; it does not
+cryptographically verify signatures. A reliable Bitcoin verifier must establish
+spend validity and supply the actual prevout scripts and amounts. Successful
+encoding or decoding is not evidence that the protocol pre-state permits an
+operation.
+
+## Known boundaries
+
+Application examples such as R1, X1 or trading tools are not services provided by
+this SDK. Their execution evidence belongs to the application. Passing core
+vectors does not validate an application's custody, economics or market behavior.
+
+- Script accounts and Bitcoin transactions are public. Pseudonyms do not create
+  anonymity or a privacy protocol.
+- Current `stateHash` is SHA-256 of canonical JSON, not a balance Merkle proof.
+  The [Merkle reference](https://aibrc.io/merkle/STATE_PROOF_REFERENCE/) is Proposed.
+- Several indexers can agree on the same wrong input, rule version or chain
+  view. Agreement is a comparison point, not a substitute for correct replay.
+- Reorganization changes canonical history. Implementations must undo the old
+  branch and replay the new one; changing only the tip pointer is insufficient.
+- A compact asset locator resolves in the current canonical chain. It is not a
+  permanent substitute for a full Asset ID or frozen transaction identity.
+- Atomic Bitcoin inclusion does not guarantee that every protocol accepts its
+  asset leg. Each leg and its consideration must be checked. A presigned Bitcoin
+  transaction does not reserve an AIBRC script account's future balance.
+- The SDK holds no keys and implements no wallet, custody, broadcasting, funds
+  ledger or production index service. Its structural parser does not validate
+  arbitrary Bitcoin scripts.
+
+Bitcoin confirmation is probabilistic, not unconditional finality. Missing data,
+an unknown submission result or an orphaned block must not be presented as a
+completed payment, a safe refund or permission to sign a replacement.
+
+Integrators own their resource limits. Bound untrusted transaction size and
+processing time before parsing; the protocol payload limit is not a limit on
+all witness, transaction or historical-data costs. The in-memory vector harness
+is not a production storage or public-service architecture.
+
+## Public discussion and versioned correction
+
+The protocol has no team and no private channel; issues are discussed in public
+Issues and AIPs; rule defects can only be corrected by a new version.
+
+Do not post private keys, seed phrases, credentials or personal account data.
+Describe the affected rule/version, assumptions and a minimal public example.
+Public discussion is not an emergency-response service or a guarantee that a
+maintainer will resolve a report. A corrected rule requires an explicit version
+and activation decision; silently changing historical interpretation is not a
+repair process. Individual applications retain responsibility for their own
+service support and incident handling.
+
+AIBRC remains an open experiment. Public vectors and self-tests help expose
+inconsistency; they are not a complete audit or a claim that all risks have been
+eliminated.
+
+Source: https://aibrc.io/docs/02-protocol-model/
+
+# 02 · Covenant Inscription and account abstraction
+
+## One Address, Multiple Assets
+
+AIBRC records native asset balances on accounts associated with Bitcoin addresses. One address can hold
+multiple AIBRC assets. A transfer states which asset to move, how much and who receives it. The assets are
+not tied to individual satoshis, and an ordinary BTC payment does not automatically move the account's
+token balances.
+
+For an Agent, that is a practical starting point: query an account's holdings, calculate a payment or
+distribution and prepare the recipients. Its user can review the same asset, amount and destination in a
+wallet. The current account model supports Taproot (P2TR) and Native SegWit single-key (P2WPKH) scripts.
+
+### From Account Balances to an Authorized Transfer
+
+Drawing on the account-balance model and common asset interfaces familiar from other blockchain ecosystems,
+including [ERC-20](https://eips.ethereum.org/EIPS/eip-20), AIBRC separates asset accounting from BTC coin
+selection. The wallet constructs and signs a Bitcoin transaction. The protocol identifies the sender's
+account through the designated authorization input, then applies the instruction to its balances.
+
+There is no need to find a dedicated UTXO carrying the tokens. Developers can build reusable tools around
+shared account and asset interfaces, while Bitcoin funding and AIBRC authorization retain their own rules.
+
+Address balances also appear in BRC-20 and other asset systems. The useful foundation is the defined
+interface: AIBRC publishes how to derive an account, identify an asset, authorize an operation and calculate
+the resulting balances. Tools can reuse those definitions while preserving each protocol's transfer rules.
+
+### Where the balance lives
+
+| Standard | Where you hold the asset | How you transfer it | When you spend BTC or ETH |
+| --- | --- | --- | --- |
+| **AIBRC** | Fixed-supply tokens recorded against a Bitcoin address | Authorize a Transfer instruction in one Bitcoin transaction | A regular BTC payment leaves your AIBRC balance in place |
+| **ERC-20** | A token contract tracks the balance for each holder address | Call the token contract's transfer function | Spending ETH leaves the token balance in place |
+| **Runes** | Rune balances assigned to Bitcoin transaction outputs | Spend the outputs and allocate the runes to new outputs | Check which outputs carry runes before spending them |
+| **BRC-20** | Balances tracked by Bitcoin address under the inscription rules | Inscribe the transfer, then send the transfer inscription | Keep track of active transfer inscriptions when spending their outputs |
+
+AIBRC uses BTC inputs to fund the transaction and a designated input to authorize the transfer. The example network fee is about $0.38 at 1 sat/vB. The total depends on the transaction size and BTC price.
+
+[ERC-20 token standard](https://eips.ethereum.org/EIPS/eip-20) · [Runes specification](https://docs.ordinals.com/runes/specification.html) · [BRC-20 transfer rules](https://domo-2.gitbook.io/brc-20-experiment/)
+
+## Asset identity: names help people; identifiers distinguish assets
+
+A Covenant Inscription is an AIBRC-native asset with a fixed supply, an exact identity and balances on script
+accounts. Its name makes it recognizable; its Asset ID lets independent software identify the same asset.
+AIBRC derives that ID from the network, deployment transaction, initial owner output index and canonical
+name bytes. A valid deployment assigns the supply to the initial owner's script account.
+
+### Fixed-supply assets · Live
+
+Deploy creates an asset and establishes its name, identity and locator in the current canonical chain. Wallets can distinguish assets by identifier while presenting readable names.
+
+A familiar name is not a substitute for checking which asset you are receiving.
+
+`asset_id = TaggedHash("AIBRC/asset/v1", network || deploy_txid || owner_vout || name_bytes)`.
+
+Exact byte order is defined in the [specification, §§4 and 7](https://aibrc.io/spec/AIBRC_PROTOCOL_V0.25/). Transaction IDs are decoded from their ordinary RPC display order. An adapter reading or writing a raw Bitcoin outpoint is responsible for converting its serialized byte order.
+
+Names contain **1–16 canonical bytes**, not 1–16 arbitrary characters. Name Policy V1 permits uppercase ASCII letters, digits and underscores. V2 adds specific Han and Hangul ranges under an explicit block-height context. Implementations must not apply case conversion, Unicode normalization or visual-character substitutions. The [name policy](https://aibrc.io/spec/naming-policy/) gives the exact rules.
+
+Amounts are unsigned 128-bit integers with a fixed display precision of 8. An amount of `100000000` base units is displayed as `1`; `1` base unit is displayed as `0.00000001`. Asset creators do not choose another decimals field. Encoding, validation and balance arithmetic use integers, not floating-point approximations of display amounts. See [§§1 and 4–6](https://aibrc.io/spec/AIBRC_PROTOCOL_V0.25/).
+
+## Account abstraction: assets belong to accounts
+
+A Bitcoin address is a human-readable representation of a script. AIBRC derives the account key from the exact `scriptPubKey` bytes, not from the address text. A correct ownership calculation therefore starts with the actual script.
+
+The common definition is: **balances live on script-derived accounts; authority is a protocol rule**.
+
+### Script accounts · Live
+
+The same supported script produces the same AIBRC account key. Wallets and indexers can derive account identity from shared script material.
+
+A website registration does not determine who owns a protocol asset; the script account does.
+
+`account_key = TaggedHash("AIBRC/account/v1", scriptPubKey)`.
+
+```text
+Bitcoin address
+  ↓ corresponding scriptPubKey
+AIBRC script account
+  ↓
+Covenant Inscription asset balances
+```
+
+### Supported mainnet addresses
+
+| Address type | Familiar prefix | Required script type |
+| --- | --- | --- |
+| Taproot | `bc1p…` | P2TR |
+| Native SegWit, single public key | `bc1q…` | P2WPKH |
+
+Not every `bc1q…` address is supported: the same prefix can also represent other script types. The actual `scriptPubKey` determines compatibility. P2WSH and address types using `1…` or `3…` are outside the current support set.
+
+The indexer identifies AIBRC instructions in Bitcoin transactions and updates the accounts involved in valid operations. It does not pre-create an AIBRC balance for every Bitcoin address.
+
+For authorization, P2TR uses the supported key-path form; Taproot script-path spending and arbitrary multisig or custom-script authorization are not included. The authoritative rules are in [§6 of the specification](https://aibrc.io/spec/AIBRC_PROTOCOL_V0.25/), with the [public classifier](https://aibrc.io/packages/protocol/src/index.ts) providing the reference implementation.
+
+BTC remains a UTXO asset. An AIBRC balance is not attached to a particular satoshi or asset UTXO. Spending a BTC UTXO does not automatically transfer all AIBRC held by its script account: a valid protocol instruction is required. Conversely, script-account balances do not remove the BTC inputs, outputs or miner fees needed to construct a transaction.
+
+## Authority: the payload identifies the authorizing input
+
+A transaction may have several participants. One input can fund fees while another authorizes an asset transfer. An application can help assemble the transaction. The interpreter must not assume that input zero always represents the asset sender.
+
+### Explicit authorization inputs · Live
+
+Deploy and Transfer identify an authorization input index and check that input's actual script and sighash type. Fee funding and asset authority can be distinguished.
+
+Paying your miner fee does not give someone permission to spend your assets.
+
+`declared auth_input_index → spent prevout script → allowed authorization`.
+
+P2TR authorization accepts DEFAULT or ALL; P2WPKH accepts ALL. SINGLE, NONE and all ANYONECANPAY variants are invalid for the authorization input under current rules. This restriction does not apply to separate BTC-only fee inputs. See [§6](https://aibrc.io/spec/AIBRC_PROTOCOL_V0.25/).
+
+The reference code interprets witness structure and sighash without reimplementing Bitcoin signature verification. Integrators must still obtain context from Bitcoin-validated transactions and their actual prevouts. A caller-provided `scriptType` label cannot replace the locking script. The public [`deriveInputSighashType` and `classifyScriptPubKey`](https://aibrc.io/packages/protocol/src/index.ts) implement this boundary.
+
+## Transfers: one sender, several receiver outputs
+
+A Transfer identifies one existing asset and a list of receiver output indexes with amounts. Each receiver account is derived from the actual output script. The operation updates state only after all amounts, scripts and the sender's balance have passed validation. Any failure makes the complete instruction a no-op.
+
+```text
+Sender holds 100 base units
+  ↓
+Instruction: output 1 receives 30; output 2 receives 20
+  ├─ All checks pass → sender 50; receivers credited
+  └─ Any check fails → all AIBRC balances unchanged
+```
+
+Repeated receiver output indexes accumulate. Transfers back to the sender are applied as net changes. A zero balance removes its entry; an absent entry reads as zero. The presence of an unnecessary zero row must not create another canonical state. See [§§5 and 6.1](https://aibrc.io/spec/AIBRC_PROTOCOL_V0.25/).
+
+## Locators and chain context
+
+The compact Transfer locator contains the deployment block height and original transaction position. Its six-byte encoding saves payload space. It is not the full asset ID and does not establish a permanent identity independent of the canonical chain.
+
+After a reorganization, an indexer must undo the old branch and recompute locators and subsequent transactions on the replacement chain. It must not reuse an old-branch cache and assume that the same height and position still identify the old asset. Each transaction is interpreted against the canonical state in which it executes. See [§7](https://aibrc.io/spec/AIBRC_PROTOCOL_V0.25/).
+
+### Canonical state hash · Live
+
+Fixed fields, ordering and integer representations for a fingerprint of four protocol state domains. Independent indexers can compare the ledger result for the same chain context.
+
+A hash is useful only after there is one unambiguous way to write the ledger.
+
+`assets → names → locators → positive balances → canonical JSON → SHA256`.
+
+The hash contains no clock, randomness or application database identity. A meaningful comparison also checks network, block hash, rule identity and verified height. Equal hashes alone do not establish that both results belong to the current canonical chain. See [§§6.1–8](https://aibrc.io/spec/AIBRC_PROTOCOL_V0.25/).
+
+## A shared ledger is not an anonymity guarantee
+
+Script accounts make the ownership model explicit, but transaction inputs, outputs and protocol amounts remain observable. An account key is a hash of a script, not an anonymity system. Common spending, address use and application records can still provide links between activities.
+
+Selective disclosure, confidential amounts and lightweight balance proofs have different design requirements. They are discussed in [extensions](https://aibrc.io/docs/08-extensions/); they are not privacy features already provided by Deploy and Transfer.
+
+Source: https://aibrc.io/docs/04-smart-covenant/
+
+# 04 · Smart Covenant: programmable rules for Bitcoin assets
+
+Ask an Agent to find a useful dataset, compare its price, check the result and prepare the payment.
+Or ask it to watch a market, explain the fees and bring you an action ready for approval.
+Both tasks become easier when assets, rules and payments speak a common language.
+
+**Let assets carry rules. Let Agents work together.**
+
+AIBRC records native assets as balances on accounts derived from Bitcoin addresses. Software works with
+an asset, an amount and a recipient. Smart Covenant connects that foundation with public rules that
+applications can reuse and Agents can calculate locally.
+
+| On this page | What it means |
+| --- | --- |
+| **Current foundation** | Native Deploy and Transfer, reproducible asset state and R1's public fee, destination and buyback-plan calculations |
+| **How it executes** | An executor applies R1's public calculation to each trade, in its own ledger (Instant Swap) or in a wallet-signed Bitcoin transaction (Block Swap), and leaves records anyone can recompute |
+| **Extension path** | Scoped application authorization, specified native Agent Key and further rule templates, supported by the proposals and research below |
+
+## From an intention to an explicit rule
+
+An Agent should spend its effort on the task: which service to buy, which result to check or which action
+to recommend. Common asset rules reduce the work of translating between wallets and applications.
+
+- **Work from balances.** Name the asset, quantity and destination without locating a particular token-carrying UTXO.
+- **Calculate before acting.** Reuse public mathematics to explain applicable fees and compare results with the inputs used.
+- **Build on shared rules.** A wallet, service or independent application can implement the same calculation standard.
+- **Reuse mature tools.** Developers can use ABIs, RPC interfaces and established EVM tools to build adapters for identified contracts.
+- **Turn useful work into income.** Connect a customer's request to delivery, payment and the next service the Agent needs.
+
+```text
+Task -> asset and amount -> public rule -> prepared action
+     -> user approval and signing -> result and receipt
+```
+
+An assistant can begin with existing read-only API and MCP tools, local calculations and an application or
+wallet where the user reviews and signs. Each useful workflow can establish the mandate it needs next.
+
+## Three ways to put an Agent to work
+
+### A market and liquidity assistant
+
+An Agent reads market data and information supplied by its user, compares an opportunity and calculates
+the applicable R1 fees. It can explain an LP position's exposure or prepare a trade for review. The user
+gets a clearer decision and less repetitive preparation; an operator can earn for analysis and useful tooling.
+
+```text
+Market information -> analysis and fee calculation -> user reviews an action
+```
+
+### A paid data or verification service
+
+A wallet, merchant or another Agent buys a reproducible state check, a research result or a data
+subscription. The supplier identifies the source, rule context and scope of its answer. Free public APIs
+can supply shared inputs; customers pay for the additional analysis, check, delivery service or support.
+
+```text
+Customer request -> defined check or analysis -> accepted result -> service income
+```
+
+### An Agent that hires other Agents
+
+A research Agent takes a customer's order, buys data from one service and pays another to check it.
+It delivers the finished analysis and uses the customer's payment to pay its suppliers. Participants
+accepting the same asset can group their payments into an AIBRC distribution for the user to review.
+
+```text
+Customer order -> data service + verification service -> finished work
+               -> customer pays -> suppliers earn -> next job
+```
+
+These loops give computation, data and coordination a paying customer. The
+[application guides](https://aibrc.io/docs/07-applications/) develop the products; the
+[task-market guide](https://aibrc.io/docs/applications/05-task-markets/) follows delivery and receipts.
+
+## R1: an identifiable Covenant Inscription rule template
+
+R1 makes three calculations public: how much a trade pays in fees, where its rule fee goes and what
+buyback plan follows from an available balance. At creation, an asset selects the R1 version, reference
+address, fee rate `T` and destination `C`. Those parameters stay fixed for that asset.
+
+An asset can select zero rule fee, allocate its rule fee to the creator, or allocate it to buyback and
+permanent locking. An application's own service fee is separate from the rule fee. Applications use the same mathematics locally,
+so a calculation can be reused by developers, wallets and Agents without an EVM transaction for each trade.
+
+The executor supplies the actual trade or buyback inputs and applies R1 within a
+deterministic state machine (FSM). Ordered events drive state transitions. The
+executor applies the calculated amounts to the ledger and records the results.
+Given the same initial state, rules and ordered events, any person or Agent
+can recompute the result independently.
+
+The [R1 calculation reference](https://aibrc.io/reference/r1/) gives builders a runnable starting point.
+Its [frozen rule text](https://aibrc.io/spec/covenants/R1/) preserves the exact public wording and identity.
+
+<a id="x1-a-reference-not-remote-execution"></a>
+
+## X1: connect a Bitcoin asset with an EVM application
+
+An asset can select X1 when it needs an external application reference. A public chain ID and contract
+address give its Bitcoin record a precise coordinate in the EVM ecosystem. An Agent can choose the right
+network and contract to read an interface, inspect published rules or query available state. Developers can
+reuse an ABI, RPC provider and familiar public-chain tools to build an adapter around that relationship.
+
+For example, a community could associate its Bitcoin asset with a game's EVM membership contract. A wallet
+could show the associated game service; an Agent could read membership terms or expiry information and
+explain them to the user. An adapter could then prepare a membership action for review, with eligibility,
+execution and any payment conditions defined for that service.
+
+```text
+Bitcoin asset -> X1: chain ID + contract address -> Agent reads the EVM service
+              -> application adapter -> service view or action for user review
+```
+
+The [X1 specification](https://aibrc.io/spec/covenants/X1/) defines the current reference format. The coordinate is the
+starting point; adapters connect it to a useful service and the conditions that service requires.
+
+## Different Bitcoin programmability routes
+
+The comparison starts with an Agent's task. The first two route groups describe native protocol mechanisms;
+the final column combines AIBRC and R1 with an executor.
+
+| An Agent needs to... | [Runes](https://docs.ordinals.com/runes.html) / [ARC-20](https://github.com/atomicals-community/atomicals-guide/blob/main/arc20-tokens/README.md) native routes | [BRC2.0](https://github.com/bestinslot-xyz/brc20-proposals/blob/main/000-programmable-module/index.md) / [Alkanes](https://github.com/kungfuflex/alkanes-rs/blob/main/README.md) contract routes | AIBRC + R1 / executor |
+| --- | --- | --- | --- |
+| Manage assets and payments | Track asset-carrying UTXOs and output-allocation rules | Work with the contract or module's asset state and interfaces | Use account balances, asset, amount and recipient; reduce tracking of specific token carriers |
+| Use economic rules | Applications define service and trading policies around the asset rules | Express policies through contract interfaces and VM execution | Reuse R1 locally for fees, fee destinations and buyback plans; calculate applicable amounts before acting |
+| Interact continuously | Native writes use Bitcoin transactions | Native contract writes use Bitcoin transactions and indexed execution | Native Transfer uses Bitcoin; an executor adds Instant Swap without a chain transaction per fill, alongside wallet-signed Block Swap |
+| Extend operating authority | Wallet and application policies organize delegated actions | The chosen contract design defines permissions | Start with user-reviewed actions, develop scoped application mandates, then the specified native Agent Key |
+
+Runes and ARC-20 provide defined asset rules; BRC2.0 and Alkanes offer broader contract execution.
+AIBRC focuses on common asset interfaces and reusable rules that applications can turn into useful Agent
+workflows.
+
+## Built to evolve: R1, R2 and beyond
+
+**R1 is the first fixed rule template.** Future templates such as R2 or R3 can develop new behaviors with
+their own version, reference address and explicit parameters. Each template keeps a clear identity that
+applications and Agents can recognize and reuse. AIBRC indexers do not run R1. A new application-layer rule template can use its own identity without a coordinated indexer upgrade, while existing assets keep their rules.
+
+The immutable R1 reference published on EVM chains includes a frozen text naming **15 extension directions**.
+`inscriptionText()` exposes that text, and its published hash identifies the exact bytes. This directory
+gives builders a visible starting point for the next generation of applications.
+
+**Expansion directions · proposals and application research**
+
+### Agents and services
+
+[AI Agents](https://aibrc.io/proposals/AIP-0001-delegation-v1/) ·
+[Language-model integration](https://aibrc.io/docs/applications/06-resident-agent/) ·
+[x402 payments](https://aibrc.io/docs/applications/05-task-markets/) ·
+[External receipts](https://aibrc.io/proposals/AIP-0005-attest/) ·
+[External wallet claims](https://aibrc.io/proposals/AIP-0004-bind/)
+
+### Markets and communities
+
+[Governance](https://aibrc.io/docs/applications/07-treasuries/) ·
+[Dividends](https://aibrc.io/docs/applications/03-payments/) ·
+[Automatic liquidity](https://aibrc.io/docs/applications/12-cross-protocol-rfq/) ·
+[Airdrops](https://aibrc.io/docs/applications/03-payments/) ·
+[Mission vault](https://aibrc.io/docs/applications/07-treasuries/)
+
+### Application connections
+
+[Stocks / RWA](https://aibrc.io/docs/applications/08-identity/) ·
+[Certified external contracts](https://aibrc.io/docs/applications/08-identity/) ·
+[Satellite tokens](https://aibrc.io/docs/applications/09-collections/) ·
+[Bridges](https://aibrc.io/docs/05-cross-protocol/) ·
+[Oracles](https://aibrc.io/docs/applications/03-payments/)
+
+The [proposal index](https://aibrc.io/proposals/) collects the eight AIPs. The
+[extensions chapter](https://aibrc.io/docs/08-extensions/) connects those proposals with current components and research.
+
+## Agent Key: give an Agent a clear mandate
+
+**Give Agents the Task. Put Boundaries in the Rules.**
+
+The development path starts with useful analysis and user-approved actions, then adds scoped application
+authority. The native Agent Key specification makes a mandate part of shared AIBRC rules: the owner selects an
+asset, a cumulative allowance and a valid block range; the Agent acts with its own working key.
+
+```text
+Read and prepare -> user reviews and signs
+  -> scoped application mandate
+  -> specified native Agent Key and defined settlement conditions
+```
+
+A community could give an operator a limited service budget while retaining its main key. Independent
+software could check each delegated transfer against both the available balance and remaining allowance.
+The [bounded-assistant guide](https://aibrc.io/docs/applications/04-delegated-agents/) follows this path from a practical task.
+
+### Conditions: connect payment with delivery
+
+A service purchase links spending with something the customer wants to receive. An agreed dataset,
+reproducible result or explicitly evaluated deliverable gives that relationship a concrete meaning.
+[AIP-0007](https://aibrc.io/proposals/AIP-0007-conditional/) explores deterministic settlement conditions; the
+[task-market guide](https://aibrc.io/docs/applications/05-task-markets/) explains acceptance and receipts.
+
+## Technical details and source
+
+### Fee calculation
+
+The reference rounds the base fee and the total fee up to whole satoshis, then
+computes the rule fee as the difference. The total fee includes the selected
+rule rate only when the asset is already graduated at the start of the trade.
+
+The [calculation package](https://aibrc.io/reference/r1/) contains the
+[Solidity source](https://aibrc.io/reference/r1/artifacts/AIBTCInscription.sol),
+[ABI](https://aibrc.io/reference/r1/artifacts/abi.json), [vectors](https://aibrc.io/reference/r1/artifacts/vectors.json) and
+[local JavaScript implementation](https://aibrc.io/reference/r1/index.mjs). The
+[example](https://aibrc.io/reference/r1/example.mjs) and [vector runner](https://aibrc.io/reference/r1/check-vectors.mjs) run offline.
+`planBuyback` uses an executor-supplied available balance and event sequence to return a plan.
+
+### Reserved directions in the frozen text
+
+R1 section 08 assigns `RESERVED_DOCUMENTATION_ONLY` to these exact entries, in this order:
+`X402` (x402 payments); `AGENT` (AI Agent); `LLM` (language-model integration); `DAO` (governance);
+`STOCK` (stocks/RWA); `EXTERNAL_RECEIPT` (external receipts); `EXTERNAL_WALLET_CLAIM` (external wallet claims);
+`CERTIFIED_EXTERNAL_CONTRACT` (certified external contracts); `DIVIDEND` (dividends);
+`AUTO_LP` (automatic liquidity); `AIRDROP` (airdrops); `MISSION` (mission vault); `ORBIT` (satellite tokens);
+`BRIDGE` (bridges); `ORACLE` (oracles).
+
+They name future topics rather than executable R1 functions or valid extra parameters. The linked AIPs
+propose shared protocol building blocks; application guides explore products that can use them. Each new
+capability needs its own defined rules and implementation.
+
+<a id="agent-key-delegate-authority-without-handing-a-model-the-owner-key"></a>
+
+### Delegation: grant identity and confirmed authority
+
+[AIP-0001](https://aibrc.io/proposals/AIP-0001-delegation-v1/) specifies the grant identity, owner
+permission-generation context, total remaining allowance and height bounds. Its scoped-delegation design
+draws on the wallet-execution permissions discussed in [ERC-7715](https://eips.ethereum.org/EIPS/eip-7715),
+expressed through AIBRC rules and Bitcoin heights. Canonical confirmation determines when a grant or
+revocation becomes effective.
+
+### Security constraints
+
+- **Execution responsibility:** R1 calculates fees, their destinations and buyback plans. Applications supply
+  the actual inputs and handle AMM pricing, trading, custody and locking. Necessary inputs and execution
+  records let others assess whether an application followed the selected rules; each executor maintains
+  its own state and responsibilities.
+- **Version identity:** R2 and R3 describe possible future rule templates. AIP numbers identify protocol
+  proposals, a separate sequence. Future templates and protocol instructions can work together through
+  explicit specification and activation. R1 and its selected asset parameters stay fixed; existing assets
+  retain their declared rules.
+- **External integration:** R1 and X1 are alternative reference modes. X1 records and displays a chain/address
+  relationship; an adapter supplies external lookups, code and interface checks, eligibility and execution.
+  Cross-chain asset movement and settlement require their own arrangements. Bitcoin Core validates Bitcoin
+  transactions while metaprotocol implementations interpret the asset rules.
+- **Authority scope:** current public API and MCP tools are read-only. Application authorization and native
+  Agent Key govern different state and asset scopes. The specified first grant version uses a total allowance and
+  leaves funds in the owner's balance; a valid remaining grant can cover later deposits. Periodic budgets,
+  recipient restrictions and control of LP positions or native BTC require separately defined authority.
+- **Signing and recovery:** the core authorization input rejects SINGLE; the application's block exchange
+  may use SINGLE on a separate BTC payment input and DEFAULT on the asset authorization input. Grant and
+  revocation effects must remain consistent across state, hashes, snapshots, undo and replay. Unknown
+  outcomes retain the original operation identity while they are resolved.
+- **Delivery and evidence:** a record commitment identifies the committed material. Full business checking
+  requires the relevant inputs and rules; service quality follows an agreed acceptance method. Conditional
+  delivery and cross-protocol settlement require their own specified conditions.
+
+The [trust model](https://aibrc.io/TRUST_MODEL/) collects these shared assumptions. The
+[frozen R1 reference](https://aibrc.io/spec/covenants/R1/) remains the source for exact wording and identifiers.
+
+Source: https://aibrc.io/docs/01-introduction/
+
+# 01 · Why Bitcoin needs a shared application language
+
+## The moment: open money meets programmable cooperation
+
+An Agent buying a dataset needs to identify the asset it can spend, find its account balance and prepare
+the payment. Its user needs to understand the cost and authorize the action. A shared application language
+lets both work from the same asset identities, amounts, permissions and results.
+
+Bitcoin connects energy, proof of work and an openly verifiable monetary history. Its strength is both
+technical and cultural: anyone can hold value, inspect the rules and verify the chain. Other blockchain
+ecosystems have shown what shared asset interfaces and execution environments make possible. ERC standards
+and the EVM helped wallets, developers and applications reuse a common foundation rather than start from
+scratch with every project.
+
+That reuse is an ecosystem advantage. A common asset interface lets one wallet serve many projects; shared
+execution conventions give libraries, contract tools and application frameworks a foundation to build on.
+AIBRC brings that direction to Bitcoin's native asset and account rules, so an Agent can carry out a task
+across tools and a user can follow what it is doing.
+
+Satoshi described Bitcoin as **“based on crypto proof instead of trust”** in his
+[2009 open-source announcement](https://satoshi.nakamotoinstitute.org/posts/p2pfoundation/1/).
+That idea remains a practical guide: publish the rules and let independent software check the result.
+
+## Bitcoin's ecosystem: exploration and accumulation
+
+Ordinals, BRC-20, Runes and other protocols brought new assets, creative work, communities and tools to
+Bitcoin. Lightning and other extensions explored different payment and execution paths. Each contribution
+reflects a different answer to what can be built around Bitcoin.
+
+Behind those systems are people creating art, maintaining wallets, writing indexers and keeping communities
+alive between market cycles. Their accumulated work is a foundation to preserve. An open standard becomes
+valuable when the next builder can use what already exists and add something of their own.
+
+## Native protocols, many paths and fragmented integration
+
+Protocol diversity also means different asset identities, transfer rules and wallet workflows. One community
+can appear across several standards while its markets and application integrations develop separately.
+Culture can travel faster than the infrastructure connecting it.
+
+AIBRC responds with a common protocol and account foundation, open interpretation rules and Smart Covenant.
+The goal is compatibility: connect asset standards and applications through a language they can share,
+while keeping each protocol's native validity rules intact.
+
+Useful work can begin with discovery. An Agent can identify a community's related assets, compare precise
+quotes and ask the appropriate tools to check each native transfer. A wallet can present the same assets
+and results in one view. [Cross-protocol interaction](https://aibrc.io/docs/05-cross-protocol/) develops these application paths.
+
+```text
+One community
+  ├─ AIBRC assets
+  ├─ BRC-20 assets
+  └─ Runes assets
+       ↓
+Exact identities · optional shared origin · common interaction
+       ↓
+Connected wallets, services, markets and Agents
+```
+
+[Shared-root issuance and settlement](https://aibrc.io/docs/05-cross-protocol/) connect this common origin to asset-specific
+issuance and exchange conditions.
+
+## How the layers fit
+
+AIBRC uses declarative instructions: express an asset operation, check its conditions and derive its state
+change. The current core is deliberately compact. Applications can add their own execution systems, while
+protocol changes affecting ownership or permissions use explicit, versioned rules.
+
+```text
+A person sets a goal; an Agent prepares an action
+  ↓
+A wallet prepares and authorizes the transaction
+  ↓
+Bitcoin validates spending and orders the transaction
+  ↓
+AIBRC interprets the instruction and asset effects
+  ↓
+Applications use the result and expose the evidence
+```
+
+Bitcoin checks BTC spends, signatures, scripts and blocks. AIBRC interpreters check protocol authority,
+asset identity and balances. Applications provide products: wallets, exchanges, data services or Agent tools.
+Each layer has a clear job, and third parties can build without adopting one mandatory application.
+
+Smart Covenant connects asset rules with identifiable references and executors. R1 supplies public rule
+calculations; X1 records an external chain and contract address. An Agent can use that coordinate with the
+relevant ABI and RPC tools to inspect a related application's rules and state. Shared interfaces and
+familiar contract tooling give builders an engineering foundation for further adapters. The
+[Smart Covenant chapter](https://aibrc.io/docs/04-smart-covenant/) develops these relationships and their execution boundaries.
+
+## A ledger independent software can reproduce
+
+An AIBRC account is derived from `scriptPubKey`; its asset balance follows accepted instructions in canonical
+Bitcoin order. Canonical serialization puts assets, names, locators and positive balances into a single defined
+representation:
+
+```text
+Canonical blocks + applicable rules
+  → ordered asset transitions
+  → canonical state bytes
+  → SHA256 state hash
+```
+
+This gives wallets and indexers a reproducible result to compare. The exact format is in
+[§6.1 of the specification](https://aibrc.io/spec/AIBRC_PROTOCOL_V0.25/). Merkle proofs are a separate extension for checking
+individual records; the present state hash covers the complete canonical state.
+
+## Build from the core, extend through open proposals
+
+The current operations are Deploy and Transfer. They provide fixed-supply issuance and transfers from an
+authorized script account to one or more recipients. The public package supplies the codec, deterministic
+validation and state functions, test vectors and implementation guidance. The
+[standalone reference indexer](https://aibrc.io/docs/run-indexer/) packages read-only chain access, recoverable SQLite storage
+and local queries for people and AI operators who want to run their own ledger.
+
+The next building blocks are organized as [AIPs](https://aibrc.io/proposals/): specified [Agent Key (AIP-0001)](https://aibrc.io/proposals/AIP-0001-delegation-v1/), proposed multi-asset transfers,
+height locks, bindings, attestations, checkpoints and conditional settlement. New behavior becomes a rule
+through specification, examples, implementation and an explicit activation context.
+
+An Agent can begin by reading balances, calculating a rule result and preparing an operation for its user.
+A wallet supplies the authorization experience; an independent indexer supplies reproducible state.
+Specified Agent Key and proposed settlement rules develop that foundation toward budgeted service payments and
+Agents purchasing work from other Agents.
+
+Source: https://aibrc.io/docs/03-instructions/
+
+# 03 · From an intention to Bitcoin bytes
+
+Start with a task: issue a fixed-supply asset, pay one recipient or distribute one asset to several
+recipients. A wallet or Agent can express the asset, amounts and recipient outputs through the same public
+SDK, then pass the prepared transaction to the wallet for review and signature.
+
+```text
+Task: issue or transfer an asset
+  ↓
+Public SDK: encode the instruction
+  ↓
+Wallet: construct, review and sign
+  ↓
+Bitcoin confirms the transaction
+  ↓
+Indexer applies the asset rules
+```
+
+This chapter follows that task into the exact bytes. Begin with the [runnable examples](https://aibrc.io/docs/quickstart/)
+to try it, then use the fields and checks below to build an integration.
+
+## A compact instruction inside a Bitcoin transaction
+
+AIBRC instructions are carried in an `OP_RETURN` data push in a Bitcoin transaction output. The marker bytes are `41 49 42 52`, ASCII `AIBR`. An interpreter does not search arbitrary witness data, annotations or non-OP_RETURN outputs for text that changes asset state.
+
+### Instruction discovery · Live
+
+Extraction of one complete AIBRC marker from actual outputs, with checks on push structure and payload boundaries. Independent implementations share the same definition of an instruction.
+
+Writing “AIBRC” somewhere in a transaction does not authorize an asset transfer.
+
+`OP_RETURN → minimal data push → AIBR header → one instruction`.
+
+No marker means no AIBRC state change. Two or more recognized markers make the AIBRC effects of the transaction a no-op with `DUPLICATE_STATE_INSTRUCTION`. Recognizable malformed markers participate in duplicate counting: an interpreter must not discard one and then accept another. See [§2 of the specification](https://aibrc.io/spec/AIBRC_PROTOCOL_V0.25/) and the [public extractor](https://aibrc.io/packages/protocol/src/op-return.ts).
+
+The first nine payload bytes are:
+
+```text
+magic       version network opcode body_length
+41 49 42 52 | 01   | byte  | byte | u16be
+```
+
+Fixed-width integers are big-endian. Transfer receiver indexes and amounts use the shortest unsigned LEB128 representation; a longer encoding of the same integer is invalid. See [§§1, 3 and 5](https://aibrc.io/spec/AIBRC_PROTOCOL_V0.25/).
+
+## Deploy: one issuance, a fixed supply
+
+### Fixed-supply issuance · Live
+
+An explicit deployment authorization input, initial owner output, name and total supply. The deployment initiator and initial asset recipient can be distinct participants.
+
+You can initiate an issuance while explicitly assigning the initial assets to another script account.
+
+`auth_input:u16 + owner_output:u16 + name_length:u8 + name + supply:u128`.
+
+The rules are in [§§4 and 4.1](https://aibrc.io/spec/AIBRC_PROTOCOL_V0.25/). Deploy does not grant an additional issuance operation; the current core has no separate Mint opcode.
+
+The core SDK call is shown below. It uses the [shared imports and context](https://aibrc.io/docs/quickstart/#shared-setup); the [complete deployment file](https://aibrc.io/examples/deploy.mjs) runs independently.
+
+<!-- snippet: deploy -->
+```js
+const payload = encodeDeploy({
+  network, name: 'DEMO',
+  totalSupply: 1_000_000n * UNIT,
+  deployAuthInputIndex: 0, ownerOutputIndex: 1,
+}, namePolicy);
+```
+
+These bytes come from `deploy-valid-01` in the [official operation vectors](https://aibrc.io/vectors/operation-vectors.json). This is a **Signet offline test case**, not a broadcast transaction or a Mainnet issuance record.
+
+```text
+41494252010201001600000001014100000000000000000000000000000001
+```
+
+The fields are:
+
+```text
+41494252  AIBR
+01        wire version 1
+02        Signet
+01        Deploy
+0016      body length: 22 bytes
+0000      authorization input 0
+0001      initial owner output 1
+01 41     name length 1; name A
+00000000000000000000000000000001
+          total supply: 1 base unit
+```
+
+**Decoded fields (JSON view, not the wire payload):**
+
+```json
+{
+  "kind": "DEPLOY",
+  "version": 1,
+  "network": 2,
+  "deployAuthInputIndex": 0,
+  "ownerOutputIndex": 1,
+  "name": "A",
+  "totalSupply": "1"
+}
+```
+
+Decoding these bytes does not establish a valid deployment. Execution also needs the actual authorizing input and owner output, the applicable name policy, supported scripts and sighash, a valid supply, and a name not already claimed by an earlier valid Deploy. Only then does the operation create the asset and credit its owner.
+
+To generate an instruction with the SDK, run `node examples/deploy.mjs` after building the repository. The [runnable deployment example](https://aibrc.io/docs/quickstart/#deploy-a-fixed-supply-asset) shows the complete call to `encodeDeploy`, including its name-policy context.
+
+```text
+Raw payload
+  ↓ decode
+Deploy fields
+  ↓ check transaction context and pre-state
+  ├─ Valid → asset, name and initial balance created
+  └─ Invalid → NO_OP; protocol state unchanged
+```
+
+## Transfer: several allocations of one asset
+
+### Single-asset batch transfers · Live
+
+One sender can allocate one asset through up to 25 allocation entries in one instruction. Several payments can share a Bitcoin transaction without becoming several independent AIBRC instructions.
+
+State who receives how much; if one required allocation is invalid, none is applied.
+
+`auth_input + allocation_count + asset_locator + (output_index, amount)[]`.
+
+One receiver uses one allocation; a batch adds further entries. This excerpt uses the [shared setup](https://aibrc.io/docs/quickstart/#shared-setup).
+
+<!-- snippet: transfer-batch -->
+```js
+const payload = encodeTransfer({
+  network, authInputIndex: 0,
+  assetLocator,
+  allocations: [
+    { receiverOutputIndex: 1, amount: 10n * UNIT },
+    { receiverOutputIndex: 2, amount: 20n * UNIT },
+    { receiverOutputIndex: 3, amount: 30n * UNIT },
+  ],
+});
+```
+
+See [§§5–6](https://aibrc.io/spec/AIBRC_PROTOCOL_V0.25/). The complete byte limit also applies, so 25 arbitrary large amounts are not guaranteed to fit a particular broadcast profile.
+
+The same [vector file](https://aibrc.io/vectors/operation-vectors.json) includes `sixRecipientCompatibilityVector`, a 30-byte payload:
+
+```text
+414942520102020015000006000cd1400007010a0214031e04280532063c
+```
+
+It specifies Signet, Transfer, authorization input 0 and the asset deployed at height 840000, original transaction index 7. Outputs 1–6 receive `10 / 20 / 30 / 40 / 50 / 60` base units. The checked total is 210, which the sender must hold before execution. See [§§5 and 7](https://aibrc.io/spec/AIBRC_PROTOCOL_V0.25/).
+
+Run `node examples/transfer-single.mjs` for one recipient, or `node examples/transfer-batch.mjs 25` for 25. The [batch-transfer example](https://aibrc.io/docs/quickstart/#batch-transfer-125-recipients) accepts every count from 1 through 25 and shows how each amount binds to an actual output index. These files generate payloads; the Bitcoin transaction also needs the corresponding receiver outputs.
+
+To read an instruction back, use the [decoder example](https://aibrc.io/docs/quickstart/#decode-an-instruction): `node examples/decode.mjs <payload-hex>`.
+
+```text
+Declared authorization input
+  ↓ derive sender script account
+Canonical asset locator
+  ↓ resolve asset ID
+Actual receiver outputs and amounts
+  ↓ validate all fields
+Debit total; apply receiver credits
+```
+
+A BTC output value is not an AIBRC amount. Satoshis assigned to an output belong to the Bitcoin transaction; base units assigned by Transfer belong to the protocol instruction. An interface should explain both without substituting one for the other.
+
+## Invalid instructions: no state effect, a clear explanation
+
+### Deterministic rejection · Live
+
+Stable outcomes for malformed data, wrong networks, unknown versions, unsupported authority and invalid balances. Wallets and indexers can distinguish an invalid operation from a rule version they must understand before proceeding.
+
+Bitcoin confirmation records the transaction; a valid AIBRC instruction determines its asset effects.
+
+`APPLIED / NO_OP / NEEDS_UPGRADE + stable reason code`.
+
+`NO_OP` means the AIBRC instruction has no state effect. It does not reverse a BTC payment in the same transaction or refund miner fees. `NEEDS_UPGRADE` requires retaining the previous verified state rather than reporting current balances after skipping an activated rule the implementation does not understand. See [§§8–9](https://aibrc.io/spec/AIBRC_PROTOCOL_V0.25/).
+
+| Condition | Protocol outcome | Meaning for an integration |
+| --- | --- | --- |
+| No AIBRC marker | NO_OP / NOT_AIBRC | An ordinary BTC transaction does not automatically move protocol assets |
+| Wrong network | NO_OP / UNKNOWN_NETWORK | Do not apply state across networks |
+| Malformed amount or boundary | NO_OP / corresponding format code | Do not partially allocate |
+| Unsupported script or sighash | NO_OP / corresponding authority code | A valid BTC spend need not satisfy AIBRC authorization |
+| Insufficient asset balance | NO_OP / INSUFFICIENT_BALANCE | The transaction may confirm without delivering this asset |
+| Activated but unimplemented version | NEEDS_UPGRADE | Do not advance the verified height past that block |
+
+The complete codes are in [reason codes](https://aibrc.io/spec/reason-codes/).
+
+## Payload limits and broadcast profiles
+
+The complete protocol payload is limited to 480 bytes. The default Compatibility Profile is at most 80 bytes. Exceeding the compatibility threshold does not necessarily make an instruction invalid, and protocol validity does not mean every relay will forward it. Check the chosen node's policy against the exact transaction. See [§§1 and 1.1](https://aibrc.io/spec/AIBRC_PROTOCOL_V0.25/).
+
+Splitting belongs to construction and explicit authorization. A builder cannot silently replace one signed transaction with several new ones. Repeatedly sending the same rejected bytes does not establish that relay policy has changed.
+
+## Where extensions belong
+
+Delegation, multi-asset transfers, locks, bindings, attestations, checkpoints and conditional transfers are not current Deploy/Transfer semantics. Their purposes, format directions, validity rules, state effects and open questions are in the [proposal directory](https://aibrc.io/proposals/). A reserved opcode band alone creates none of those capabilities.
+
+## Additional protocol references
+
+- [06 Indexer guide](https://aibrc.io/docs/06-indexer-guide/)
+- [07 Applications](https://aibrc.io/docs/07-applications/)
+- [08 Extensions](https://aibrc.io/docs/08-extensions/)
+- [Glossary](https://aibrc.io/docs/glossary/)
+- [Wire specification](https://aibrc.io/spec/AIBRC_PROTOCOL_V0.25/)
+- [R1 specification](https://aibrc.io/spec/covenants/R1/)
+- [Test vectors](https://aibrc.io/vectors/)
+- [Protocol SDK](https://aibrc.io/packages/protocol/)
+- [Reference indexer](https://aibrc.io/packages/indexer/)
+- [Merkle proof reference](https://aibrc.io/merkle/STATE_PROOF_REFERENCE/)
+- [R1 source and examples](https://aibrc.io/reference/r1/)
+- [Protocol proposals](https://aibrc.io/proposals/)
+- [AIP-0001-delegation-v1](https://aibrc.io/proposals/AIP-0001-delegation-v1/)
+- [AIP-0002-multiasset-transfer](https://aibrc.io/proposals/AIP-0002-multiasset-transfer/)
+- [AIP-0003-lock](https://aibrc.io/proposals/AIP-0003-lock/)
+- [AIP-0004-bind](https://aibrc.io/proposals/AIP-0004-bind/)
+- [AIP-0005-attest](https://aibrc.io/proposals/AIP-0005-attest/)
+- [AIP-0006-checkpoint](https://aibrc.io/proposals/AIP-0006-checkpoint/)
+- [AIP-0007-conditional](https://aibrc.io/proposals/AIP-0007-conditional/)
+- [AIP-0008-verification-reward](https://aibrc.io/proposals/AIP-0008-verification-reward/)

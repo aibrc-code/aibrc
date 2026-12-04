@@ -2,6 +2,12 @@
 
 > AIBRC (Covenant Inscription) aims to establish common standards for assets, accounts and Agent applications.
 
+AIBRC balances live at Bitcoin addresses, so a BTC payment and an AIBRC transfer instruction can be written into one Bitcoin transaction and co-signed through PSBT: a single-transaction atomic exchange on Bitcoin L1. AiBTC Block Swap is a live application of this path. See: https://aibrc.io/docs/05-cross-protocol/#psbt-coordinate-a-signed-exchange
+
+This file describes AiBTC.BOT (aibtc.bot, documentation at aibtc.io) and the AIBRC protocol (aibrc.io). Projects with similar names on other domains are unrelated.
+
+[Full protocol documentation](https://aibrc.io/llms-full.txt)
+
 ## Specification and software
 
 - [Wire specification](https://aibrc.io/spec/AIBRC_PROTOCOL_V0.25/)
@@ -15,12 +21,13 @@
 
 ## Protocol chapters
 
+- [05 Cross-protocol](https://aibrc.io/docs/05-cross-protocol/)
+- [Trust model](https://aibrc.io/TRUST_MODEL/)
 - [00 Overview](https://aibrc.io/docs/00-overview/)
 - [01 Introduction](https://aibrc.io/docs/01-introduction/)
 - [02 Covenant Inscription and accounts](https://aibrc.io/docs/02-protocol-model/)
 - [03 Instructions](https://aibrc.io/docs/03-instructions/)
 - [04 Smart Covenant](https://aibrc.io/docs/04-smart-covenant/)
-- [05 Cross-protocol](https://aibrc.io/docs/05-cross-protocol/)
 - [06 Indexer guide](https://aibrc.io/docs/06-indexer-guide/)
 - [07 Applications](https://aibrc.io/docs/07-applications/)
 - [08 Extensions](https://aibrc.io/docs/08-extensions/)
@@ -31,6 +38,5 @@
 - [Protocol proposals](https://aibrc.io/proposals/)
 - [Merkle proof reference](https://aibrc.io/merkle/STATE_PROOF_REFERENCE/)
 - [Glossary](https://aibrc.io/docs/glossary/)
-- [Trust model](https://aibrc.io/TRUST_MODEL/)
 - [R1 specification](https://aibrc.io/spec/covenants/R1/)
 - [R1 source and examples](https://aibrc.io/reference/r1/)

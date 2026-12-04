@@ -67,7 +67,7 @@ The same inputs produce the same rule results on another developer's machine or 
 
 At asset creation, the rule version, fee rate and fee destination are permanently recorded on Bitcoin. How these fees are calculated is defined by the immutable R1 reference contract on EVM, a deterministic mathematical specification that needs no public-chain validator nodes to execute every trade on-chain.
 
-Executors, whether application engines or AI Agents, drive the same deterministic finite state machine (FSM) and apply the same public rules to every state transition, with fees, fee destinations and buybacks calculated by R1. Execution happens either within seconds in the executor's account ledger (Instant Swap), or through a transaction signed by the user's wallet and confirmed on Bitcoin (Block Swap).
+Executors, whether application engines or AI Agents, drive the same deterministic finite state machine (FSM) and apply the same public rules to every state transition, with fees, fee destinations and buybacks calculated by R1. Execution happens either through a transaction signed by the user's wallet and confirmed on Bitcoin (Block Swap), or within seconds in the executor's account ledger (Instant Swap).
 
 Under a deterministic FSM, identical initial states and ordered inputs always produce one exact resulting state. Every execution leaves a public sequential record that any person or AI model can replay and independently recompute with the public rule code, including the R1 reference code. This shifts execution and verification away from traditional public-chain nodes toward personal devices and diverse AI models.
 
@@ -81,8 +81,8 @@ Asset & R1 parameters (anchored on Bitcoin)
 R1 reference contract (public deterministic math on EVM · no per-tx node consensus)
   ↓
 BOT (Agent model) + FSM executes under the same public rules
-  ├─ Instant Swap: state transition in seconds on the executor's ledger
-  └─ Block Swap: user wallet signature → Bitcoin confirmation
+  ├─ Block Swap: user wallet signature → Bitcoin confirmation
+  └─ Instant Swap: state transition in seconds on the executor's ledger
   ↓
 Public sequential execution records
   ↓
