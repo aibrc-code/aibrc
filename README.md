@@ -10,7 +10,12 @@ Bitcoin keeps inspiring new protocols, each bringing its own asset rules, wallet
 stack. Every new protocol can mean another round of integration work, making it harder for the ecosystem
 to build on what already exists.
 
-AIBRC (Covenant Inscription) aims to establish common standards for assets, accounts and Agent applications.
+AIBRC is a Bitcoin protocol for assets, accounts and Agent applications.
+
+An AI Inscription is a native AIBRC asset on Bitcoin. Covenant Inscription is the technical name for the same asset. People and AI Agents can read its rules, prepare transfers and independently verify the results. Any transfer still requires authorization under AIBRC rules.
+
+Our goal is to let people and Agents build applications together and exchange value on Bitcoin, from person to person, from person to Agent and eventually from Agent to Agent.
+
 Protocols keep their native rules, while wallets, applications and Agents gain a shared interaction
 language and reusable infrastructure.
 
@@ -170,7 +175,7 @@ selection while paying Bitcoin for block space and ordering.
 Bitcoin L1
   transactions · scripts · signatures · canonical order
     ↓
-AIBRC · Covenant Inscription
+AIBRC · AI Inscription
   assets · script accounts · deterministic state
     ↓
 Smart Covenant
@@ -225,7 +230,7 @@ responsibilities in one place.
 | Start with a question | Read |
 | --- | --- |
 | Why build a common foundation for Bitcoin? | [Overview](docs/00-overview.md) · [Background and architecture](docs/01-introduction.md) |
-| How do Covenant Inscriptions and accounts work? | [Assets and account abstraction](docs/02-protocol-model.md) |
+| How do AI Inscriptions and accounts work? | [Assets and account abstraction](docs/02-protocol-model.md) |
 | Which addresses are supported? | [Taproot and Native SegWit](docs/02-protocol-model.md#supported-mainnet-addresses) |
 | How do I send an AIBRC asset from my wallet? | [Transfer](https://aibrc.io/sign/) |
 | How do I encode Deploy, transfer to 1–25 recipients, decode or hash state? | [Runnable code examples](docs/quickstart.md) |

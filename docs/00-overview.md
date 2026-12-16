@@ -1,6 +1,8 @@
-# AIBRC · Covenant Inscription
+# AIBRC · AI Inscription
 
 **From Assets in Your Address to an Agent Economy on Bitcoin.**
+
+An AI Inscription is a native AIBRC asset on Bitcoin. Covenant Inscription is the technical name for the same asset. People and AI Agents can read its rules, prepare transfers and independently verify the results. Any transfer still requires authorization under AIBRC rules.
 
 AIBRC records native asset balances on accounts associated with Bitcoin addresses. One account can hold
 several AIBRC assets, with public rules for issuance, authorization and transfer.
@@ -54,7 +56,7 @@ foundation, not a requirement for every asset or interface:
 
 ```text
 A shared Bitcoin root
-  ├─ AIBRC · Covenant Inscription
+  ├─ AIBRC · AI Inscription
   ├─ BRC-20 · inscription path
   └─ Runes · etching path
        ↓
@@ -235,7 +237,8 @@ Witnessing, not consensus.
 
 | Term | Why it matters |
 | --- | --- |
-| **Covenant Inscription** | A Bitcoin-native asset expressed through AIBRC's instructions and script-account balances |
+| **AI Inscription** | A native AIBRC asset that people and AI Agents can use and verify |
+| **Covenant Inscription** | The technical name for the same asset, expressed through AIBRC instructions and script-account balances |
 | **Unified protocol** | Gives independent implementations the same asset rules to interpret |
 | **Account abstraction** | Separates protocol asset balances from BTC UTXO inventory and makes authority explicit |
 | **Shared application language** | Lets wallets, markets and Agents build reusable interactions |

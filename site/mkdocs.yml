@@ -1,6 +1,6 @@
 site_name: AIBRC
 site_url: https://aibrc.io/
-site_description: Covenant Inscription, account abstraction and Smart Covenant for Bitcoin assets and the Agent economy.
+site_description: AI Inscription (Covenant Inscription), account abstraction and Smart Covenant for Bitcoin assets and the Agent economy.
 docs_dir: ../docs
 site_dir: ../site-build
 use_directory_urls: true
@@ -38,7 +38,7 @@ nav:
   - Protocol:
       - Overview: docs/00-overview.md
       - Introduction: docs/01-introduction.md
-      - Covenant Inscription and accounts: docs/02-protocol-model.md
+      - AI Inscription and accounts: docs/02-protocol-model.md
       - Instructions: docs/03-instructions.md
       - Code examples: docs/quickstart.md
       - Smart Covenant: docs/04-smart-covenant.md

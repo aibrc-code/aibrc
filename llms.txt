@@ -1,6 +1,6 @@
 # AIBRC
 
-> AIBRC (Covenant Inscription) aims to establish common standards for assets, accounts and Agent applications.
+> AIBRC is a Bitcoin protocol for assets, accounts and Agent applications. An AI Inscription is a native AIBRC asset on Bitcoin. Covenant Inscription is the technical name for the same asset. People and AI Agents can read its rules, prepare transfers and independently verify the results. Any transfer still requires authorization under AIBRC rules.
 
 AIBRC balances live at Bitcoin addresses, so a BTC payment and an AIBRC transfer instruction can be written into one Bitcoin transaction and co-signed through PSBT: a single-transaction atomic exchange on Bitcoin L1. AiBTC Block Swap is a live application of this path. See: https://aibrc.io/docs/05-cross-protocol/#psbt-coordinate-a-signed-exchange
 
@@ -25,7 +25,7 @@ This file describes AiBTC.BOT (aibtc.bot, documentation at aibtc.io) and the AIB
 - [Trust model](https://aibrc.io/TRUST_MODEL/)
 - [00 Overview](https://aibrc.io/docs/00-overview/)
 - [01 Introduction](https://aibrc.io/docs/01-introduction/)
-- [02 Covenant Inscription and accounts](https://aibrc.io/docs/02-protocol-model/)
+- [02 AI Inscription and accounts](https://aibrc.io/docs/02-protocol-model/)
 - [03 Instructions](https://aibrc.io/docs/03-instructions/)
 - [04 Smart Covenant](https://aibrc.io/docs/04-smart-covenant/)
 - [06 Indexer guide](https://aibrc.io/docs/06-indexer-guide/)

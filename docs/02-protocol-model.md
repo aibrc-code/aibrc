@@ -1,4 +1,10 @@
-# 02 · Covenant Inscription and account abstraction
+# 02 · AI Inscription and account abstraction
+
+**AI Inscription** and **Covenant Inscription** describe the same native AIBRC asset.
+
+The name *AI Inscription* highlights what people and AI Agents can do together. An Agent can read the asset rules, prepare a transfer for a wallet to authorize and check the result independently. People can issue and use these assets themselves. The name grants an Agent no authority over funds.
+
+The technical name *Covenant Inscription* describes how Bitcoin transactions carry AIBRC instructions and how indexers apply them to asset balances. Both names refer to the same Asset ID, balance and transfer rules.
 
 ## One Address, Multiple Assets
 
@@ -40,7 +46,7 @@ AIBRC uses BTC inputs to fund the transaction and a designated input to authoriz
 
 ## Asset identity: names help people; identifiers distinguish assets
 
-A Covenant Inscription is an AIBRC-native asset with a fixed supply, an exact identity and balances on script
+An AI Inscription is an AIBRC-native asset with a fixed supply, an exact identity and balances on script
 accounts. Its name makes it recognizable; its Asset ID lets independent software identify the same asset.
 AIBRC derives that ID from the network, deployment transaction, initial owner output index and canonical
 name bytes. A valid deployment assigns the supply to the initial owner's script account.
@@ -78,7 +84,7 @@ Bitcoin address
   ↓ corresponding scriptPubKey
 AIBRC script account
   ↓
-Covenant Inscription asset balances
+AI Inscription balances
 ```
 
 ### Supported mainnet addresses

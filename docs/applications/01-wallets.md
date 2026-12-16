@@ -3,7 +3,7 @@
 **Live components**
 
 A wallet makes the account model useful: one Bitcoin address can hold multiple native AIBRC assets.
-Choose a Covenant Inscription, specify a recipient and approve an exact quantity. The wallet constructs the
+Choose an AI Inscription, specify a recipient and approve an exact quantity. The wallet constructs the
 Bitcoin transaction and shows the asset movement, BTC funding and network fee as separate parts of the action.
 
 The balance belongs to the account, not a particular carrier UTXO. The wallet can use the open codec and

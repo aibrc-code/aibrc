@@ -3,7 +3,7 @@
 **Live components**
 
 Open rules become shared infrastructure when independent services can reproduce them. An AIBRC indexer
-reads Bitcoin history, interprets Covenant Inscription operations and exposes the resulting asset state.
+reads Bitcoin history, applies AIBRC instructions to AI Inscriptions and exposes the resulting asset state.
 An explorer gives people a readable path through those same facts.
 
 The [reference indexer and runbook](../run-indexer.md) provide a runnable starting point: a read-only Bitcoin

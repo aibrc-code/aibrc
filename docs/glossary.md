@@ -2,7 +2,8 @@
 
 | Term | Meaning |
 | --- | --- |
-| **Covenant Inscription** | AIBRC's name for its native assets and declarative on-chain representation. Their ownership is recorded as balances on script-derived accounts. AIBRC is the protocol; Covenant Inscription names the native asset expression. |
+| **AI Inscription** | A native AIBRC asset on Bitcoin. People and AI Agents can read its rules and verify transfers. The name applies regardless of who issued the asset. |
+| **Covenant Inscription** | The technical name for the same [AI Inscription](02-protocol-model.md). AIBRC instructions describe operations on the asset, and balances are recorded on script-derived accounts. |
 | **Shared-root issuance** | Optional parallel issuance paths under different asset standards, rooted in a common Bitcoin transaction. It gives the resulting artifacts a verifiable shared origin; each path retains its own validity and confirmation conditions. Also described as shared-origin issuance. |
 | **Unified protocol** | Shared instruction, validity and state rules that independent implementations can interpret consistently. |
 | **Common ecosystem standards** | Shared ways to identify assets, describe accounts and organize interactions, so wallets, applications and Agents can reuse tools and infrastructure. Connecting external protocols preserves their native asset and validity rules. |
