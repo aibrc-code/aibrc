@@ -164,6 +164,10 @@ Wallets can choose their data provider. Applications can run their own indexers.
 
 **Don't trust, verify.**
 
+### Ready for Bitcoin's next upgrade
+
+OP_CAT is one of the most watched upgrades in the Bitcoin community. AIBRC doesn't have to wait for it: its instructions are written in Bitcoin OP_RETURN outputs. If OP_CAT goes live, Agent Key can extend AI allowances from tokens to BTC, and Block Swap pools can be guarded by Bitcoin script. Running on Bitcoin today, ready to plug in when the upgrade arrives.
+
 ## Protocol at a Glance
 
 Instructions use a compact `OP_RETURN`. Its unspendable output keeps the instruction out of Bitcoin's active
