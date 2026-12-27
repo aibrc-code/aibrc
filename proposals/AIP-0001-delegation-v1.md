@@ -1,6 +1,6 @@
 # AIP-0001 — Delegation v1 / Agent Key
 
-**Stage: Specified (v4.3). Reference oracle and test vectors published. Activation height to be assigned.**
+**Active on Bitcoin mainnet (v4.3).** The [mainnet activation record](../README.md#activation-context) sets `k1`, the first Bitcoin block height at which Agent Key applies. Verify the network and rule digests before replay.
 
 ## Scope and notation
 
@@ -42,6 +42,8 @@ On a terminal byte, a zero low group after the first byte gives `NON_CANONICAL_I
 The checks on the twentieth byte are observable. Nineteen continuation bytes followed by end of input give `TRUNCATED_PAYLOAD`. On byte 20, nonzero low bits give the field's overflow reason, a terminal zero gives `NON_CANONICAL_INTEGER`, and a continuing zero group (`80`) gives the field's overflow reason. Additional trailing bytes cannot change that result. An output index uses `RECEIVER_OUTPUT_INDEX_OUT_OF_RANGE` as its overflow reason, both when selecting the Agent output and when selecting a payment receiver. A cap or amount uses `U128_OVERFLOW`. A shortest-form zero decodes successfully, with the semantic `ZERO_AMOUNT` check later.
 
 ## Activation and available data
+
+Use `k1` for K. [AIP-0009](AIP-0009-delivery-output.md) activates independently at `k9`. From that height, when an ordinary transaction spends delivery outputs, credit each original owner's address balance before evaluating the instruction. A grant can therefore use the returned balance for its positive-balance check. A payment can spend only the owner's available ordinary units under the grant. The grant never authorizes a Bitcoin spend. The earliest payment remains the block following the grant.
 
 Evaluate wire version 2 at the transaction's actual canonical block height. If `K` is unassigned or `h < K`, a version 2 envelope that passes the earlier checks returns `NO_OP / UNKNOWN_VERSION` without parsing its operation or body. When `h >= K`, apply the rules for the activated version. Below `K`, earlier blocks and their version 1 serialization, rollback data and result shapes retain their existing interpretation. A transaction broadcast before `K` and confirmed on or after `K` is evaluated at its confirmation height. Evaluation is never retroactive.
 

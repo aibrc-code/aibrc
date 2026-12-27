@@ -219,13 +219,13 @@ var require_buffer = __commonJS({
     var base64 = require_base64_js();
     var ieee754 = require_ieee754();
     var customInspectSymbol = typeof Symbol === "function" && typeof Symbol["for"] === "function" ? Symbol["for"]("nodejs.util.inspect.custom") : null;
-    exports.Buffer = Buffer6;
+    exports.Buffer = Buffer12;
     exports.SlowBuffer = SlowBuffer;
     exports.INSPECT_MAX_BYTES = 50;
     var K_MAX_LENGTH = 2147483647;
     exports.kMaxLength = K_MAX_LENGTH;
-    Buffer6.TYPED_ARRAY_SUPPORT = typedArraySupport();
-    if (!Buffer6.TYPED_ARRAY_SUPPORT && typeof console !== "undefined" && typeof console.error === "function") {
+    Buffer12.TYPED_ARRAY_SUPPORT = typedArraySupport();
+    if (!Buffer12.TYPED_ARRAY_SUPPORT && typeof console !== "undefined" && typeof console.error === "function") {
       console.error(
         "This browser lacks typed array (Uint8Array) support which is required by `buffer` v5.x. Use `buffer` v4.x if you require old browser support."
       );
@@ -243,17 +243,17 @@ var require_buffer = __commonJS({
         return false;
       }
     }
-    Object.defineProperty(Buffer6.prototype, "parent", {
+    Object.defineProperty(Buffer12.prototype, "parent", {
       enumerable: true,
       get: function() {
-        if (!Buffer6.isBuffer(this)) return void 0;
+        if (!Buffer12.isBuffer(this)) return void 0;
         return this.buffer;
       }
     });
-    Object.defineProperty(Buffer6.prototype, "offset", {
+    Object.defineProperty(Buffer12.prototype, "offset", {
       enumerable: true,
       get: function() {
-        if (!Buffer6.isBuffer(this)) return void 0;
+        if (!Buffer12.isBuffer(this)) return void 0;
         return this.byteOffset;
       }
     });
@@ -262,10 +262,10 @@ var require_buffer = __commonJS({
         throw new RangeError('The value "' + length + '" is invalid for option "size"');
       }
       const buf = new Uint8Array(length);
-      Object.setPrototypeOf(buf, Buffer6.prototype);
+      Object.setPrototypeOf(buf, Buffer12.prototype);
       return buf;
     }
-    function Buffer6(arg, encodingOrOffset, length) {
+    function Buffer12(arg, encodingOrOffset, length) {
       if (typeof arg === "number") {
         if (typeof encodingOrOffset === "string") {
           throw new TypeError(
@@ -276,7 +276,7 @@ var require_buffer = __commonJS({
       }
       return from(arg, encodingOrOffset, length);
     }
-    Buffer6.poolSize = 8192;
+    Buffer12.poolSize = 8192;
     function from(value, encodingOrOffset, length) {
       if (typeof value === "string") {
         return fromString(value, encodingOrOffset);
@@ -302,22 +302,22 @@ var require_buffer = __commonJS({
       }
       const valueOf = value.valueOf && value.valueOf();
       if (valueOf != null && valueOf !== value) {
-        return Buffer6.from(valueOf, encodingOrOffset, length);
+        return Buffer12.from(valueOf, encodingOrOffset, length);
       }
       const b = fromObject(value);
       if (b) return b;
       if (typeof Symbol !== "undefined" && Symbol.toPrimitive != null && typeof value[Symbol.toPrimitive] === "function") {
-        return Buffer6.from(value[Symbol.toPrimitive]("string"), encodingOrOffset, length);
+        return Buffer12.from(value[Symbol.toPrimitive]("string"), encodingOrOffset, length);
       }
       throw new TypeError(
         "The first argument must be one of type string, Buffer, ArrayBuffer, Array, or Array-like Object. Received type " + typeof value
       );
     }
-    Buffer6.from = function(value, encodingOrOffset, length) {
+    Buffer12.from = function(value, encodingOrOffset, length) {
       return from(value, encodingOrOffset, length);
     };
-    Object.setPrototypeOf(Buffer6.prototype, Uint8Array.prototype);
-    Object.setPrototypeOf(Buffer6, Uint8Array);
+    Object.setPrototypeOf(Buffer12.prototype, Uint8Array.prototype);
+    Object.setPrototypeOf(Buffer12, Uint8Array);
     function assertSize(size) {
       if (typeof size !== "number") {
         throw new TypeError('"size" argument must be of type number');
@@ -335,24 +335,24 @@ var require_buffer = __commonJS({
       }
       return createBuffer(size);
     }
-    Buffer6.alloc = function(size, fill, encoding) {
+    Buffer12.alloc = function(size, fill, encoding) {
       return alloc(size, fill, encoding);
     };
     function allocUnsafe(size) {
       assertSize(size);
       return createBuffer(size < 0 ? 0 : checked(size) | 0);
     }
-    Buffer6.allocUnsafe = function(size) {
+    Buffer12.allocUnsafe = function(size) {
       return allocUnsafe(size);
     };
-    Buffer6.allocUnsafeSlow = function(size) {
+    Buffer12.allocUnsafeSlow = function(size) {
       return allocUnsafe(size);
     };
     function fromString(string, encoding) {
       if (typeof encoding !== "string" || encoding === "") {
         encoding = "utf8";
       }
-      if (!Buffer6.isEncoding(encoding)) {
+      if (!Buffer12.isEncoding(encoding)) {
         throw new TypeError("Unknown encoding: " + encoding);
       }
       const length = byteLength(string, encoding) | 0;
@@ -393,11 +393,11 @@ var require_buffer = __commonJS({
       } else {
         buf = new Uint8Array(array, byteOffset, length);
       }
-      Object.setPrototypeOf(buf, Buffer6.prototype);
+      Object.setPrototypeOf(buf, Buffer12.prototype);
       return buf;
     }
     function fromObject(obj) {
-      if (Buffer6.isBuffer(obj)) {
+      if (Buffer12.isBuffer(obj)) {
         const len = checked(obj.length) | 0;
         const buf = createBuffer(len);
         if (buf.length === 0) {
@@ -426,15 +426,15 @@ var require_buffer = __commonJS({
       if (+length != length) {
         length = 0;
       }
-      return Buffer6.alloc(+length);
+      return Buffer12.alloc(+length);
     }
-    Buffer6.isBuffer = function isBuffer(b) {
-      return b != null && b._isBuffer === true && b !== Buffer6.prototype;
+    Buffer12.isBuffer = function isBuffer(b) {
+      return b != null && b._isBuffer === true && b !== Buffer12.prototype;
     };
-    Buffer6.compare = function compare(a, b) {
-      if (isInstance(a, Uint8Array)) a = Buffer6.from(a, a.offset, a.byteLength);
-      if (isInstance(b, Uint8Array)) b = Buffer6.from(b, b.offset, b.byteLength);
-      if (!Buffer6.isBuffer(a) || !Buffer6.isBuffer(b)) {
+    Buffer12.compare = function compare2(a, b) {
+      if (isInstance(a, Uint8Array)) a = Buffer12.from(a, a.offset, a.byteLength);
+      if (isInstance(b, Uint8Array)) b = Buffer12.from(b, b.offset, b.byteLength);
+      if (!Buffer12.isBuffer(a) || !Buffer12.isBuffer(b)) {
         throw new TypeError(
           'The "buf1", "buf2" arguments must be one of type Buffer or Uint8Array'
         );
@@ -453,7 +453,7 @@ var require_buffer = __commonJS({
       if (y < x) return 1;
       return 0;
     };
-    Buffer6.isEncoding = function isEncoding(encoding) {
+    Buffer12.isEncoding = function isEncoding(encoding) {
       switch (String(encoding).toLowerCase()) {
         case "hex":
         case "utf8":
@@ -471,12 +471,12 @@ var require_buffer = __commonJS({
           return false;
       }
     };
-    Buffer6.concat = function concat(list, length) {
+    Buffer12.concat = function concat(list, length) {
       if (!Array.isArray(list)) {
         throw new TypeError('"list" argument must be an Array of Buffers');
       }
       if (list.length === 0) {
-        return Buffer6.alloc(0);
+        return Buffer12.alloc(0);
       }
       let i;
       if (length === void 0) {
@@ -485,13 +485,13 @@ var require_buffer = __commonJS({
           length += list[i].length;
         }
       }
-      const buffer = Buffer6.allocUnsafe(length);
+      const buffer = Buffer12.allocUnsafe(length);
       let pos = 0;
       for (i = 0; i < list.length; ++i) {
         let buf = list[i];
         if (isInstance(buf, Uint8Array)) {
           if (pos + buf.length > buffer.length) {
-            if (!Buffer6.isBuffer(buf)) buf = Buffer6.from(buf);
+            if (!Buffer12.isBuffer(buf)) buf = Buffer12.from(buf);
             buf.copy(buffer, pos);
           } else {
             Uint8Array.prototype.set.call(
@@ -500,7 +500,7 @@ var require_buffer = __commonJS({
               pos
             );
           }
-        } else if (!Buffer6.isBuffer(buf)) {
+        } else if (!Buffer12.isBuffer(buf)) {
           throw new TypeError('"list" argument must be an Array of Buffers');
         } else {
           buf.copy(buffer, pos);
@@ -510,7 +510,7 @@ var require_buffer = __commonJS({
       return buffer;
     };
     function byteLength(string, encoding) {
-      if (Buffer6.isBuffer(string)) {
+      if (Buffer12.isBuffer(string)) {
         return string.length;
       }
       if (ArrayBuffer.isView(string) || isInstance(string, ArrayBuffer)) {
@@ -552,7 +552,7 @@ var require_buffer = __commonJS({
         }
       }
     }
-    Buffer6.byteLength = byteLength;
+    Buffer12.byteLength = byteLength;
     function slowToString(encoding, start, end) {
       let loweredCase = false;
       if (start === void 0 || start < 0) {
@@ -599,13 +599,13 @@ var require_buffer = __commonJS({
         }
       }
     }
-    Buffer6.prototype._isBuffer = true;
+    Buffer12.prototype._isBuffer = true;
     function swap(b, n, m) {
       const i = b[n];
       b[n] = b[m];
       b[m] = i;
     }
-    Buffer6.prototype.swap16 = function swap16() {
+    Buffer12.prototype.swap16 = function swap16() {
       const len = this.length;
       if (len % 2 !== 0) {
         throw new RangeError("Buffer size must be a multiple of 16-bits");
@@ -615,7 +615,7 @@ var require_buffer = __commonJS({
       }
       return this;
     };
-    Buffer6.prototype.swap32 = function swap32() {
+    Buffer12.prototype.swap32 = function swap32() {
       const len = this.length;
       if (len % 4 !== 0) {
         throw new RangeError("Buffer size must be a multiple of 32-bits");
@@ -626,7 +626,7 @@ var require_buffer = __commonJS({
       }
       return this;
     };
-    Buffer6.prototype.swap64 = function swap64() {
+    Buffer12.prototype.swap64 = function swap64() {
       const len = this.length;
       if (len % 8 !== 0) {
         throw new RangeError("Buffer size must be a multiple of 64-bits");
@@ -639,19 +639,19 @@ var require_buffer = __commonJS({
       }
       return this;
     };
-    Buffer6.prototype.toString = function toString() {
+    Buffer12.prototype.toString = function toString() {
       const length = this.length;
       if (length === 0) return "";
       if (arguments.length === 0) return utf8Slice(this, 0, length);
       return slowToString.apply(this, arguments);
     };
-    Buffer6.prototype.toLocaleString = Buffer6.prototype.toString;
-    Buffer6.prototype.equals = function equals(b) {
-      if (!Buffer6.isBuffer(b)) throw new TypeError("Argument must be a Buffer");
+    Buffer12.prototype.toLocaleString = Buffer12.prototype.toString;
+    Buffer12.prototype.equals = function equals(b) {
+      if (!Buffer12.isBuffer(b)) throw new TypeError("Argument must be a Buffer");
       if (this === b) return true;
-      return Buffer6.compare(this, b) === 0;
+      return Buffer12.compare(this, b) === 0;
     };
-    Buffer6.prototype.inspect = function inspect() {
+    Buffer12.prototype.inspect = function inspect() {
       let str = "";
       const max = exports.INSPECT_MAX_BYTES;
       str = this.toString("hex", 0, max).replace(/(.{2})/g, "$1 ").trim();
@@ -659,13 +659,13 @@ var require_buffer = __commonJS({
       return "<Buffer " + str + ">";
     };
     if (customInspectSymbol) {
-      Buffer6.prototype[customInspectSymbol] = Buffer6.prototype.inspect;
+      Buffer12.prototype[customInspectSymbol] = Buffer12.prototype.inspect;
     }
-    Buffer6.prototype.compare = function compare(target, start, end, thisStart, thisEnd) {
+    Buffer12.prototype.compare = function compare2(target, start, end, thisStart, thisEnd) {
       if (isInstance(target, Uint8Array)) {
-        target = Buffer6.from(target, target.offset, target.byteLength);
+        target = Buffer12.from(target, target.offset, target.byteLength);
       }
-      if (!Buffer6.isBuffer(target)) {
+      if (!Buffer12.isBuffer(target)) {
         throw new TypeError(
           'The "target" argument must be one of type Buffer or Uint8Array. Received type ' + typeof target
         );
@@ -738,9 +738,9 @@ var require_buffer = __commonJS({
         else return -1;
       }
       if (typeof val === "string") {
-        val = Buffer6.from(val, encoding);
+        val = Buffer12.from(val, encoding);
       }
-      if (Buffer6.isBuffer(val)) {
+      if (Buffer12.isBuffer(val)) {
         if (val.length === 0) {
           return -1;
         }
@@ -808,13 +808,13 @@ var require_buffer = __commonJS({
       }
       return -1;
     }
-    Buffer6.prototype.includes = function includes(val, byteOffset, encoding) {
+    Buffer12.prototype.includes = function includes(val, byteOffset, encoding) {
       return this.indexOf(val, byteOffset, encoding) !== -1;
     };
-    Buffer6.prototype.indexOf = function indexOf(val, byteOffset, encoding) {
+    Buffer12.prototype.indexOf = function indexOf(val, byteOffset, encoding) {
       return bidirectionalIndexOf(this, val, byteOffset, encoding, true);
     };
-    Buffer6.prototype.lastIndexOf = function lastIndexOf(val, byteOffset, encoding) {
+    Buffer12.prototype.lastIndexOf = function lastIndexOf(val, byteOffset, encoding) {
       return bidirectionalIndexOf(this, val, byteOffset, encoding, false);
     };
     function hexWrite(buf, string, offset, length) {
@@ -852,7 +852,7 @@ var require_buffer = __commonJS({
     function ucs2Write(buf, string, offset, length) {
       return blitBuffer(utf16leToBytes(string, buf.length - offset), buf, offset, length);
     }
-    Buffer6.prototype.write = function write(string, offset, length, encoding) {
+    Buffer12.prototype.write = function write(string, offset, length, encoding) {
       if (offset === void 0) {
         encoding = "utf8";
         length = this.length;
@@ -907,7 +907,7 @@ var require_buffer = __commonJS({
         }
       }
     };
-    Buffer6.prototype.toJSON = function toJSON() {
+    Buffer12.prototype.toJSON = function toJSON() {
       return {
         type: "Buffer",
         data: Array.prototype.slice.call(this._arr || this, 0)
@@ -1030,7 +1030,7 @@ var require_buffer = __commonJS({
       }
       return res;
     }
-    Buffer6.prototype.slice = function slice(start, end) {
+    Buffer12.prototype.slice = function slice(start, end) {
       const len = this.length;
       start = ~~start;
       end = end === void 0 ? len : ~~end;
@@ -1048,14 +1048,14 @@ var require_buffer = __commonJS({
       }
       if (end < start) end = start;
       const newBuf = this.subarray(start, end);
-      Object.setPrototypeOf(newBuf, Buffer6.prototype);
+      Object.setPrototypeOf(newBuf, Buffer12.prototype);
       return newBuf;
     };
     function checkOffset(offset, ext, length) {
       if (offset % 1 !== 0 || offset < 0) throw new RangeError("offset is not uint");
       if (offset + ext > length) throw new RangeError("Trying to access beyond buffer length");
     }
-    Buffer6.prototype.readUintLE = Buffer6.prototype.readUIntLE = function readUIntLE(offset, byteLength2, noAssert) {
+    Buffer12.prototype.readUintLE = Buffer12.prototype.readUIntLE = function readUIntLE(offset, byteLength2, noAssert) {
       offset = offset >>> 0;
       byteLength2 = byteLength2 >>> 0;
       if (!noAssert) checkOffset(offset, byteLength2, this.length);
@@ -1067,7 +1067,7 @@ var require_buffer = __commonJS({
       }
       return val;
     };
-    Buffer6.prototype.readUintBE = Buffer6.prototype.readUIntBE = function readUIntBE(offset, byteLength2, noAssert) {
+    Buffer12.prototype.readUintBE = Buffer12.prototype.readUIntBE = function readUIntBE(offset, byteLength2, noAssert) {
       offset = offset >>> 0;
       byteLength2 = byteLength2 >>> 0;
       if (!noAssert) {
@@ -1080,32 +1080,32 @@ var require_buffer = __commonJS({
       }
       return val;
     };
-    Buffer6.prototype.readUint8 = Buffer6.prototype.readUInt8 = function readUInt8(offset, noAssert) {
+    Buffer12.prototype.readUint8 = Buffer12.prototype.readUInt8 = function readUInt8(offset, noAssert) {
       offset = offset >>> 0;
       if (!noAssert) checkOffset(offset, 1, this.length);
       return this[offset];
     };
-    Buffer6.prototype.readUint16LE = Buffer6.prototype.readUInt16LE = function readUInt16LE(offset, noAssert) {
+    Buffer12.prototype.readUint16LE = Buffer12.prototype.readUInt16LE = function readUInt16LE(offset, noAssert) {
       offset = offset >>> 0;
       if (!noAssert) checkOffset(offset, 2, this.length);
       return this[offset] | this[offset + 1] << 8;
     };
-    Buffer6.prototype.readUint16BE = Buffer6.prototype.readUInt16BE = function readUInt16BE(offset, noAssert) {
+    Buffer12.prototype.readUint16BE = Buffer12.prototype.readUInt16BE = function readUInt16BE(offset, noAssert) {
       offset = offset >>> 0;
       if (!noAssert) checkOffset(offset, 2, this.length);
       return this[offset] << 8 | this[offset + 1];
     };
-    Buffer6.prototype.readUint32LE = Buffer6.prototype.readUInt32LE = function readUInt32LE(offset, noAssert) {
+    Buffer12.prototype.readUint32LE = Buffer12.prototype.readUInt32LE = function readUInt32LE(offset, noAssert) {
       offset = offset >>> 0;
       if (!noAssert) checkOffset(offset, 4, this.length);
       return (this[offset] | this[offset + 1] << 8 | this[offset + 2] << 16) + this[offset + 3] * 16777216;
     };
-    Buffer6.prototype.readUint32BE = Buffer6.prototype.readUInt32BE = function readUInt32BE(offset, noAssert) {
+    Buffer12.prototype.readUint32BE = Buffer12.prototype.readUInt32BE = function readUInt32BE(offset, noAssert) {
       offset = offset >>> 0;
       if (!noAssert) checkOffset(offset, 4, this.length);
       return this[offset] * 16777216 + (this[offset + 1] << 16 | this[offset + 2] << 8 | this[offset + 3]);
     };
-    Buffer6.prototype.readBigUInt64LE = defineBigIntMethod(function readBigUInt64LE(offset) {
+    Buffer12.prototype.readBigUInt64LE = defineBigIntMethod(function readBigUInt64LE(offset) {
       offset = offset >>> 0;
       validateNumber(offset, "offset");
       const first = this[offset];
@@ -1117,7 +1117,7 @@ var require_buffer = __commonJS({
       const hi = this[++offset] + this[++offset] * 2 ** 8 + this[++offset] * 2 ** 16 + last * 2 ** 24;
       return BigInt(lo) + (BigInt(hi) << BigInt(32));
     });
-    Buffer6.prototype.readBigUInt64BE = defineBigIntMethod(function readBigUInt64BE(offset) {
+    Buffer12.prototype.readBigUInt64BE = defineBigIntMethod(function readBigUInt64BE(offset) {
       offset = offset >>> 0;
       validateNumber(offset, "offset");
       const first = this[offset];
@@ -1129,7 +1129,7 @@ var require_buffer = __commonJS({
       const lo = this[++offset] * 2 ** 24 + this[++offset] * 2 ** 16 + this[++offset] * 2 ** 8 + last;
       return (BigInt(hi) << BigInt(32)) + BigInt(lo);
     });
-    Buffer6.prototype.readIntLE = function readIntLE(offset, byteLength2, noAssert) {
+    Buffer12.prototype.readIntLE = function readIntLE(offset, byteLength2, noAssert) {
       offset = offset >>> 0;
       byteLength2 = byteLength2 >>> 0;
       if (!noAssert) checkOffset(offset, byteLength2, this.length);
@@ -1143,7 +1143,7 @@ var require_buffer = __commonJS({
       if (val >= mul) val -= Math.pow(2, 8 * byteLength2);
       return val;
     };
-    Buffer6.prototype.readIntBE = function readIntBE(offset, byteLength2, noAssert) {
+    Buffer12.prototype.readIntBE = function readIntBE(offset, byteLength2, noAssert) {
       offset = offset >>> 0;
       byteLength2 = byteLength2 >>> 0;
       if (!noAssert) checkOffset(offset, byteLength2, this.length);
@@ -1157,35 +1157,35 @@ var require_buffer = __commonJS({
       if (val >= mul) val -= Math.pow(2, 8 * byteLength2);
       return val;
     };
-    Buffer6.prototype.readInt8 = function readInt8(offset, noAssert) {
+    Buffer12.prototype.readInt8 = function readInt8(offset, noAssert) {
       offset = offset >>> 0;
       if (!noAssert) checkOffset(offset, 1, this.length);
       if (!(this[offset] & 128)) return this[offset];
       return (255 - this[offset] + 1) * -1;
     };
-    Buffer6.prototype.readInt16LE = function readInt16LE(offset, noAssert) {
+    Buffer12.prototype.readInt16LE = function readInt16LE(offset, noAssert) {
       offset = offset >>> 0;
       if (!noAssert) checkOffset(offset, 2, this.length);
       const val = this[offset] | this[offset + 1] << 8;
       return val & 32768 ? val | 4294901760 : val;
     };
-    Buffer6.prototype.readInt16BE = function readInt16BE(offset, noAssert) {
+    Buffer12.prototype.readInt16BE = function readInt16BE(offset, noAssert) {
       offset = offset >>> 0;
       if (!noAssert) checkOffset(offset, 2, this.length);
       const val = this[offset + 1] | this[offset] << 8;
       return val & 32768 ? val | 4294901760 : val;
     };
-    Buffer6.prototype.readInt32LE = function readInt32LE(offset, noAssert) {
+    Buffer12.prototype.readInt32LE = function readInt32LE(offset, noAssert) {
       offset = offset >>> 0;
       if (!noAssert) checkOffset(offset, 4, this.length);
       return this[offset] | this[offset + 1] << 8 | this[offset + 2] << 16 | this[offset + 3] << 24;
     };
-    Buffer6.prototype.readInt32BE = function readInt32BE(offset, noAssert) {
+    Buffer12.prototype.readInt32BE = function readInt32BE(offset, noAssert) {
       offset = offset >>> 0;
       if (!noAssert) checkOffset(offset, 4, this.length);
       return this[offset] << 24 | this[offset + 1] << 16 | this[offset + 2] << 8 | this[offset + 3];
     };
-    Buffer6.prototype.readBigInt64LE = defineBigIntMethod(function readBigInt64LE(offset) {
+    Buffer12.prototype.readBigInt64LE = defineBigIntMethod(function readBigInt64LE(offset) {
       offset = offset >>> 0;
       validateNumber(offset, "offset");
       const first = this[offset];
@@ -1196,7 +1196,7 @@ var require_buffer = __commonJS({
       const val = this[offset + 4] + this[offset + 5] * 2 ** 8 + this[offset + 6] * 2 ** 16 + (last << 24);
       return (BigInt(val) << BigInt(32)) + BigInt(first + this[++offset] * 2 ** 8 + this[++offset] * 2 ** 16 + this[++offset] * 2 ** 24);
     });
-    Buffer6.prototype.readBigInt64BE = defineBigIntMethod(function readBigInt64BE(offset) {
+    Buffer12.prototype.readBigInt64BE = defineBigIntMethod(function readBigInt64BE(offset) {
       offset = offset >>> 0;
       validateNumber(offset, "offset");
       const first = this[offset];
@@ -1208,32 +1208,32 @@ var require_buffer = __commonJS({
       this[++offset] * 2 ** 16 + this[++offset] * 2 ** 8 + this[++offset];
       return (BigInt(val) << BigInt(32)) + BigInt(this[++offset] * 2 ** 24 + this[++offset] * 2 ** 16 + this[++offset] * 2 ** 8 + last);
     });
-    Buffer6.prototype.readFloatLE = function readFloatLE(offset, noAssert) {
+    Buffer12.prototype.readFloatLE = function readFloatLE(offset, noAssert) {
       offset = offset >>> 0;
       if (!noAssert) checkOffset(offset, 4, this.length);
       return ieee754.read(this, offset, true, 23, 4);
     };
-    Buffer6.prototype.readFloatBE = function readFloatBE(offset, noAssert) {
+    Buffer12.prototype.readFloatBE = function readFloatBE(offset, noAssert) {
       offset = offset >>> 0;
       if (!noAssert) checkOffset(offset, 4, this.length);
       return ieee754.read(this, offset, false, 23, 4);
     };
-    Buffer6.prototype.readDoubleLE = function readDoubleLE(offset, noAssert) {
+    Buffer12.prototype.readDoubleLE = function readDoubleLE(offset, noAssert) {
       offset = offset >>> 0;
       if (!noAssert) checkOffset(offset, 8, this.length);
       return ieee754.read(this, offset, true, 52, 8);
     };
-    Buffer6.prototype.readDoubleBE = function readDoubleBE(offset, noAssert) {
+    Buffer12.prototype.readDoubleBE = function readDoubleBE(offset, noAssert) {
       offset = offset >>> 0;
       if (!noAssert) checkOffset(offset, 8, this.length);
       return ieee754.read(this, offset, false, 52, 8);
     };
     function checkInt(buf, value, offset, ext, max, min) {
-      if (!Buffer6.isBuffer(buf)) throw new TypeError('"buffer" argument must be a Buffer instance');
+      if (!Buffer12.isBuffer(buf)) throw new TypeError('"buffer" argument must be a Buffer instance');
       if (value > max || value < min) throw new RangeError('"value" argument is out of bounds');
       if (offset + ext > buf.length) throw new RangeError("Index out of range");
     }
-    Buffer6.prototype.writeUintLE = Buffer6.prototype.writeUIntLE = function writeUIntLE(value, offset, byteLength2, noAssert) {
+    Buffer12.prototype.writeUintLE = Buffer12.prototype.writeUIntLE = function writeUIntLE(value, offset, byteLength2, noAssert) {
       value = +value;
       offset = offset >>> 0;
       byteLength2 = byteLength2 >>> 0;
@@ -1249,7 +1249,7 @@ var require_buffer = __commonJS({
       }
       return offset + byteLength2;
     };
-    Buffer6.prototype.writeUintBE = Buffer6.prototype.writeUIntBE = function writeUIntBE(value, offset, byteLength2, noAssert) {
+    Buffer12.prototype.writeUintBE = Buffer12.prototype.writeUIntBE = function writeUIntBE(value, offset, byteLength2, noAssert) {
       value = +value;
       offset = offset >>> 0;
       byteLength2 = byteLength2 >>> 0;
@@ -1265,14 +1265,14 @@ var require_buffer = __commonJS({
       }
       return offset + byteLength2;
     };
-    Buffer6.prototype.writeUint8 = Buffer6.prototype.writeUInt8 = function writeUInt8(value, offset, noAssert) {
+    Buffer12.prototype.writeUint8 = Buffer12.prototype.writeUInt8 = function writeUInt8(value, offset, noAssert) {
       value = +value;
       offset = offset >>> 0;
       if (!noAssert) checkInt(this, value, offset, 1, 255, 0);
       this[offset] = value & 255;
       return offset + 1;
     };
-    Buffer6.prototype.writeUint16LE = Buffer6.prototype.writeUInt16LE = function writeUInt16LE(value, offset, noAssert) {
+    Buffer12.prototype.writeUint16LE = Buffer12.prototype.writeUInt16LE = function writeUInt16LE(value, offset, noAssert) {
       value = +value;
       offset = offset >>> 0;
       if (!noAssert) checkInt(this, value, offset, 2, 65535, 0);
@@ -1280,7 +1280,7 @@ var require_buffer = __commonJS({
       this[offset + 1] = value >>> 8;
       return offset + 2;
     };
-    Buffer6.prototype.writeUint16BE = Buffer6.prototype.writeUInt16BE = function writeUInt16BE(value, offset, noAssert) {
+    Buffer12.prototype.writeUint16BE = Buffer12.prototype.writeUInt16BE = function writeUInt16BE(value, offset, noAssert) {
       value = +value;
       offset = offset >>> 0;
       if (!noAssert) checkInt(this, value, offset, 2, 65535, 0);
@@ -1288,7 +1288,7 @@ var require_buffer = __commonJS({
       this[offset + 1] = value & 255;
       return offset + 2;
     };
-    Buffer6.prototype.writeUint32LE = Buffer6.prototype.writeUInt32LE = function writeUInt32LE(value, offset, noAssert) {
+    Buffer12.prototype.writeUint32LE = Buffer12.prototype.writeUInt32LE = function writeUInt32LE(value, offset, noAssert) {
       value = +value;
       offset = offset >>> 0;
       if (!noAssert) checkInt(this, value, offset, 4, 4294967295, 0);
@@ -1298,7 +1298,7 @@ var require_buffer = __commonJS({
       this[offset] = value & 255;
       return offset + 4;
     };
-    Buffer6.prototype.writeUint32BE = Buffer6.prototype.writeUInt32BE = function writeUInt32BE(value, offset, noAssert) {
+    Buffer12.prototype.writeUint32BE = Buffer12.prototype.writeUInt32BE = function writeUInt32BE(value, offset, noAssert) {
       value = +value;
       offset = offset >>> 0;
       if (!noAssert) checkInt(this, value, offset, 4, 4294967295, 0);
@@ -1348,13 +1348,13 @@ var require_buffer = __commonJS({
       buf[offset] = hi;
       return offset + 8;
     }
-    Buffer6.prototype.writeBigUInt64LE = defineBigIntMethod(function writeBigUInt64LE(value, offset = 0) {
+    Buffer12.prototype.writeBigUInt64LE = defineBigIntMethod(function writeBigUInt64LE(value, offset = 0) {
       return wrtBigUInt64LE(this, value, offset, BigInt(0), BigInt("0xffffffffffffffff"));
     });
-    Buffer6.prototype.writeBigUInt64BE = defineBigIntMethod(function writeBigUInt64BE(value, offset = 0) {
+    Buffer12.prototype.writeBigUInt64BE = defineBigIntMethod(function writeBigUInt64BE(value, offset = 0) {
       return wrtBigUInt64BE(this, value, offset, BigInt(0), BigInt("0xffffffffffffffff"));
     });
-    Buffer6.prototype.writeIntLE = function writeIntLE(value, offset, byteLength2, noAssert) {
+    Buffer12.prototype.writeIntLE = function writeIntLE(value, offset, byteLength2, noAssert) {
       value = +value;
       offset = offset >>> 0;
       if (!noAssert) {
@@ -1373,7 +1373,7 @@ var require_buffer = __commonJS({
       }
       return offset + byteLength2;
     };
-    Buffer6.prototype.writeIntBE = function writeIntBE(value, offset, byteLength2, noAssert) {
+    Buffer12.prototype.writeIntBE = function writeIntBE(value, offset, byteLength2, noAssert) {
       value = +value;
       offset = offset >>> 0;
       if (!noAssert) {
@@ -1392,7 +1392,7 @@ var require_buffer = __commonJS({
       }
       return offset + byteLength2;
     };
-    Buffer6.prototype.writeInt8 = function writeInt8(value, offset, noAssert) {
+    Buffer12.prototype.writeInt8 = function writeInt8(value, offset, noAssert) {
       value = +value;
       offset = offset >>> 0;
       if (!noAssert) checkInt(this, value, offset, 1, 127, -128);
@@ -1400,7 +1400,7 @@ var require_buffer = __commonJS({
       this[offset] = value & 255;
       return offset + 1;
     };
-    Buffer6.prototype.writeInt16LE = function writeInt16LE(value, offset, noAssert) {
+    Buffer12.prototype.writeInt16LE = function writeInt16LE(value, offset, noAssert) {
       value = +value;
       offset = offset >>> 0;
       if (!noAssert) checkInt(this, value, offset, 2, 32767, -32768);
@@ -1408,7 +1408,7 @@ var require_buffer = __commonJS({
       this[offset + 1] = value >>> 8;
       return offset + 2;
     };
-    Buffer6.prototype.writeInt16BE = function writeInt16BE(value, offset, noAssert) {
+    Buffer12.prototype.writeInt16BE = function writeInt16BE(value, offset, noAssert) {
       value = +value;
       offset = offset >>> 0;
       if (!noAssert) checkInt(this, value, offset, 2, 32767, -32768);
@@ -1416,7 +1416,7 @@ var require_buffer = __commonJS({
       this[offset + 1] = value & 255;
       return offset + 2;
     };
-    Buffer6.prototype.writeInt32LE = function writeInt32LE(value, offset, noAssert) {
+    Buffer12.prototype.writeInt32LE = function writeInt32LE(value, offset, noAssert) {
       value = +value;
       offset = offset >>> 0;
       if (!noAssert) checkInt(this, value, offset, 4, 2147483647, -2147483648);
@@ -1426,7 +1426,7 @@ var require_buffer = __commonJS({
       this[offset + 3] = value >>> 24;
       return offset + 4;
     };
-    Buffer6.prototype.writeInt32BE = function writeInt32BE(value, offset, noAssert) {
+    Buffer12.prototype.writeInt32BE = function writeInt32BE(value, offset, noAssert) {
       value = +value;
       offset = offset >>> 0;
       if (!noAssert) checkInt(this, value, offset, 4, 2147483647, -2147483648);
@@ -1437,10 +1437,10 @@ var require_buffer = __commonJS({
       this[offset + 3] = value & 255;
       return offset + 4;
     };
-    Buffer6.prototype.writeBigInt64LE = defineBigIntMethod(function writeBigInt64LE(value, offset = 0) {
+    Buffer12.prototype.writeBigInt64LE = defineBigIntMethod(function writeBigInt64LE(value, offset = 0) {
       return wrtBigUInt64LE(this, value, offset, -BigInt("0x8000000000000000"), BigInt("0x7fffffffffffffff"));
     });
-    Buffer6.prototype.writeBigInt64BE = defineBigIntMethod(function writeBigInt64BE(value, offset = 0) {
+    Buffer12.prototype.writeBigInt64BE = defineBigIntMethod(function writeBigInt64BE(value, offset = 0) {
       return wrtBigUInt64BE(this, value, offset, -BigInt("0x8000000000000000"), BigInt("0x7fffffffffffffff"));
     });
     function checkIEEE754(buf, value, offset, ext, max, min) {
@@ -1456,10 +1456,10 @@ var require_buffer = __commonJS({
       ieee754.write(buf, value, offset, littleEndian, 23, 4);
       return offset + 4;
     }
-    Buffer6.prototype.writeFloatLE = function writeFloatLE(value, offset, noAssert) {
+    Buffer12.prototype.writeFloatLE = function writeFloatLE(value, offset, noAssert) {
       return writeFloat(this, value, offset, true, noAssert);
     };
-    Buffer6.prototype.writeFloatBE = function writeFloatBE(value, offset, noAssert) {
+    Buffer12.prototype.writeFloatBE = function writeFloatBE(value, offset, noAssert) {
       return writeFloat(this, value, offset, false, noAssert);
     };
     function writeDouble(buf, value, offset, littleEndian, noAssert) {
@@ -1471,14 +1471,14 @@ var require_buffer = __commonJS({
       ieee754.write(buf, value, offset, littleEndian, 52, 8);
       return offset + 8;
     }
-    Buffer6.prototype.writeDoubleLE = function writeDoubleLE(value, offset, noAssert) {
+    Buffer12.prototype.writeDoubleLE = function writeDoubleLE(value, offset, noAssert) {
       return writeDouble(this, value, offset, true, noAssert);
     };
-    Buffer6.prototype.writeDoubleBE = function writeDoubleBE(value, offset, noAssert) {
+    Buffer12.prototype.writeDoubleBE = function writeDoubleBE(value, offset, noAssert) {
       return writeDouble(this, value, offset, false, noAssert);
     };
-    Buffer6.prototype.copy = function copy(target, targetStart, start, end) {
-      if (!Buffer6.isBuffer(target)) throw new TypeError("argument should be a Buffer");
+    Buffer12.prototype.copy = function copy(target, targetStart, start, end) {
+      if (!Buffer12.isBuffer(target)) throw new TypeError("argument should be a Buffer");
       if (!start) start = 0;
       if (!end && end !== 0) end = this.length;
       if (targetStart >= target.length) targetStart = target.length;
@@ -1507,7 +1507,7 @@ var require_buffer = __commonJS({
       }
       return len;
     };
-    Buffer6.prototype.fill = function fill(val, start, end, encoding) {
+    Buffer12.prototype.fill = function fill(val, start, end, encoding) {
       if (typeof val === "string") {
         if (typeof start === "string") {
           encoding = start;
@@ -1520,7 +1520,7 @@ var require_buffer = __commonJS({
         if (encoding !== void 0 && typeof encoding !== "string") {
           throw new TypeError("encoding must be a string");
         }
-        if (typeof encoding === "string" && !Buffer6.isEncoding(encoding)) {
+        if (typeof encoding === "string" && !Buffer12.isEncoding(encoding)) {
           throw new TypeError("Unknown encoding: " + encoding);
         }
         if (val.length === 1) {
@@ -1549,7 +1549,7 @@ var require_buffer = __commonJS({
           this[i] = val;
         }
       } else {
-        const bytes = Buffer6.isBuffer(val) ? val : Buffer6.from(val, encoding);
+        const bytes = Buffer12.isBuffer(val) ? val : Buffer12.from(val, encoding);
         const len = bytes.length;
         if (len === 0) {
           throw new TypeError('The value "' + val + '" is invalid for argument "value"');
@@ -1805,7 +1805,7 @@ var require_buffer = __commonJS({
 });
 
 // src/index.ts
-var import_buffer3 = __toESM(require_buffer(), 1);
+var import_buffer9 = __toESM(require_buffer(), 1);
 
 // src/hash.ts
 var import_buffer = __toESM(require_buffer(), 1);
@@ -2136,17 +2136,180 @@ function sha256Bytes(...parts) {
   return import_buffer.Buffer.from(hash.digest());
 }
 
-// src/index.ts
-var import_buffer4 = __toESM(require_buffer(), 1);
+// src/wire.ts
+var import_buffer2 = __toESM(require_buffer(), 1);
+var MAGIC = import_buffer2.Buffer.from("41494252", "hex");
+var WIRE_VERSION = 1;
+var HEADER_LENGTH = 9;
+var MAX_AIBRC_PAYLOAD_BYTES = 480;
+var MAX_PROTOCOL_PAYLOAD_BYTES = MAX_AIBRC_PAYLOAD_BYTES;
+var COMPAT_PAYLOAD_BYTES = 80;
+var MAX_ALLOCATIONS = 25;
+var MAX_U128 = (1n << 128n) - 1n;
+var NetworkId = /* @__PURE__ */ ((NetworkId2) => {
+  NetworkId2[NetworkId2["MAINNET"] = 0] = "MAINNET";
+  NetworkId2[NetworkId2["TESTNET"] = 1] = "TESTNET";
+  NetworkId2[NetworkId2["SIGNET"] = 2] = "SIGNET";
+  NetworkId2[NetworkId2["REGTEST"] = 3] = "REGTEST";
+  return NetworkId2;
+})(NetworkId || {});
+var ProtocolError = class extends Error {
+  constructor(reason) {
+    super(reason);
+    this.reason = reason;
+    this.name = "ProtocolError";
+  }
+  reason;
+};
+function assertUInt(value, max, reason) {
+  if (!Number.isInteger(value) || value < 0 || value > max) throw new ProtocolError(reason);
+}
+function encodeU128(value) {
+  if (value < 0n || value > MAX_U128) throw new ProtocolError("U128_OVERFLOW");
+  return import_buffer2.Buffer.from(value.toString(16).padStart(32, "0"), "hex");
+}
+function encodeVarUint(value, max, overflowReason = "U128_OVERFLOW") {
+  if (value < 0n || value > max) throw new ProtocolError(overflowReason);
+  const bytes = [];
+  let remaining = value;
+  do {
+    let byte = Number(remaining & 0x7fn);
+    remaining >>= 7n;
+    if (remaining !== 0n) byte |= 128;
+    bytes.push(byte);
+  } while (remaining !== 0n);
+  return import_buffer2.Buffer.from(bytes);
+}
+function decodeVarUint(buffer, offset, max, overflowReason = "U128_OVERFLOW") {
+  let value = 0n;
+  let shift = 0n;
+  let cursor = offset;
+  for (; ; ) {
+    if (cursor >= buffer.length) throw new ProtocolError("TRUNCATED_PAYLOAD");
+    const byte = buffer[cursor];
+    const low = BigInt(byte & 127);
+    if (shift >= 128n && low !== 0n) throw new ProtocolError(overflowReason);
+    value |= low << shift;
+    cursor += 1;
+    if ((byte & 128) === 0) {
+      if (cursor - offset > 1 && low === 0n) throw new ProtocolError("NON_CANONICAL_INTEGER");
+      if (value > max) throw new ProtocolError(overflowReason);
+      return { value, nextOffset: cursor };
+    }
+    shift += 7n;
+    if (shift > 133n) throw new ProtocolError(overflowReason);
+  }
+}
+function envelope(network, opcode, body, version = WIRE_VERSION) {
+  if (!Object.values(NetworkId).includes(network)) throw new ProtocolError("UNKNOWN_NETWORK");
+  const totalLength = HEADER_LENGTH + body.length;
+  if (totalLength > MAX_PROTOCOL_PAYLOAD_BYTES) throw new ProtocolError("PAYLOAD_TOO_LARGE");
+  const header = import_buffer2.Buffer.alloc(HEADER_LENGTH);
+  MAGIC.copy(header, 0);
+  header.writeUInt8(version, 4);
+  header.writeUInt8(network, 5);
+  header.writeUInt8(opcode, 6);
+  header.writeUInt16BE(body.length, 7);
+  return import_buffer2.Buffer.concat([header, body]);
+}
+function parseEnvelopeHeader(payload) {
+  if (payload.length < 4 || !payload.subarray(0, 4).equals(MAGIC)) throw new ProtocolError("NOT_AIBRC");
+  if (payload.length < HEADER_LENGTH) throw new ProtocolError("TRUNCATED_PAYLOAD");
+  if (payload.length > MAX_PROTOCOL_PAYLOAD_BYTES) throw new ProtocolError("PAYLOAD_TOO_LARGE");
+  const version = payload.readUInt8(4);
+  const network = payload.readUInt8(5);
+  const opcode = payload.readUInt8(6);
+  if (network > 3 /* REGTEST */) throw new ProtocolError("UNKNOWN_NETWORK");
+  return {
+    version,
+    network,
+    opcode,
+    declaredBodyLength: payload.readUInt16BE(7),
+    body: payload.subarray(HEADER_LENGTH)
+  };
+}
+function assertBodyLength(parsed) {
+  if (parsed.declaredBodyLength !== parsed.body.length) throw new ProtocolError("LENGTH_MISMATCH");
+}
+function taggedHash(tag, message) {
+  const tagHash = sha256Bytes(import_buffer2.Buffer.from(tag, "utf8"));
+  return sha256Bytes(tagHash, tagHash, message).toString("hex");
+}
+function normalizedHex(hex, bytes) {
+  if (!/^[0-9a-fA-F]+$/.test(hex) || hex.length % 2 !== 0 || bytes !== void 0 && hex.length !== bytes * 2) {
+    throw new ProtocolError("TRUNCATED_PAYLOAD");
+  }
+  return import_buffer2.Buffer.from(hex, "hex");
+}
+function isCanonicalHex(hex) {
+  return /^[0-9a-fA-F]+$/.test(hex) && hex.length % 2 === 0;
+}
+function isOpReturnScript(scriptPubKeyHex) {
+  return isCanonicalHex(scriptPubKeyHex) && import_buffer2.Buffer.from(scriptPubKeyHex, "hex")[0] === 106;
+}
+
+// src/transfer-state.ts
+function balanceKey(assetId, accountKey) {
+  return `${assetId}:${accountKey}`;
+}
+function validateAuthorization(input) {
+  if (!input) return "INVALID_AUTH_INPUT";
+  const scriptType = classifyScriptPubKey(input.prevoutScriptPubKeyHex);
+  if (scriptType === "UNSUPPORTED") return "UNSUPPORTED_SCRIPT";
+  if (scriptType === "P2TR" && (input.sighashType === 0 || input.sighashType === 1)) return "VALID";
+  if (scriptType === "P2WPKH" && input.sighashType === 1) return "VALID";
+  return "UNSUPPORTED_SIGHASH";
+}
+function applyAllocationBalances(state, assetId, senderAccount, allocations, outputs) {
+  const senderKey = balanceKey(assetId, senderAccount);
+  const total = allocations.reduce((sum, allocation) => sum + allocation.amount, 0n);
+  const deltas = /* @__PURE__ */ new Map([[senderKey, -total]]);
+  for (const allocation of allocations) {
+    const account = deriveAccountKey(outputs[allocation.receiverOutputIndex].scriptPubKeyHex);
+    const key = balanceKey(assetId, account);
+    deltas.set(key, (deltas.get(key) ?? 0n) + allocation.amount);
+  }
+  for (const [key, delta] of deltas) {
+    const next = (state.balances.get(key) ?? 0n) + delta;
+    if (next === 0n) state.balances.delete(key);
+    else state.balances.set(key, next);
+  }
+}
+
+// src/state-fields.ts
+var import_buffer3 = __toESM(require_buffer(), 1);
+function canonicalStateFields(state) {
+  const compareStrings = (left, right) => left < right ? -1 : left > right ? 1 : 0;
+  const compareCanonicalNames = (left, right) => import_buffer3.Buffer.compare(import_buffer3.Buffer.from(left, "utf8"), import_buffer3.Buffer.from(right, "utf8"));
+  const compareLocators = ([left], [right]) => {
+    const [leftHeight, leftIndex] = left.split(":").map(Number);
+    const [rightHeight, rightIndex] = right.split(":").map(Number);
+    return leftHeight - rightHeight || leftIndex - rightIndex;
+  };
+  return {
+    assets: [...state.assetsById.values()].sort((left, right) => compareStrings(left.assetId, right.assetId)).map((asset) => ({
+      assetId: asset.assetId,
+      name: asset.name,
+      network: asset.network,
+      totalSupply: asset.totalSupply.toString(),
+      deployTxid: asset.deployTxid,
+      ownerOutputIndex: asset.ownerOutputIndex,
+      locator: [asset.locator.blockHeight, asset.locator.txIndex]
+    })),
+    names: [...state.assetIdByName.entries()].sort(([left], [right]) => compareCanonicalNames(left, right)),
+    locators: [...state.assetIdByLocator.entries()].sort(compareLocators),
+    balances: [...state.balances.entries()].filter(([, balance]) => balance > 0n).sort(([left], [right]) => compareStrings(left, right)).map(([key, balance]) => [key, balance.toString()])
+  };
+}
 
 // src/op-return.ts
-var import_buffer2 = __toESM(require_buffer(), 1);
+var import_buffer4 = __toESM(require_buffer(), 1);
 function startsWithMagic(bytes) {
   return bytes.length >= MAGIC.length && bytes.subarray(0, MAGIC.length).equals(MAGIC);
 }
 function extractAibrcPayloadFromScript(scriptPubKeyHex) {
   if (!/^[0-9a-fA-F]+$/.test(scriptPubKeyHex) || scriptPubKeyHex.length % 2 !== 0) return { status: "NOT_AIBRC" };
-  const script = import_buffer2.Buffer.from(scriptPubKeyHex, "hex");
+  const script = import_buffer4.Buffer.from(scriptPubKeyHex, "hex");
   if (script[0] !== 106 || script.length < 2) return { status: "NOT_AIBRC" };
   const opcode = script[1];
   let declaredLength;
@@ -2179,7 +2342,7 @@ function extractAibrcPayloadFromScript(scriptPubKeyHex) {
   if (!minimal) return { status: "MALFORMED_AIBRC_MARKER", reason: "NON_MINIMAL_PUSH" };
   if (available.length < declaredLength) return { status: "MALFORMED_AIBRC_MARKER", reason: "PUSH_LENGTH_MISMATCH" };
   if (available.length > declaredLength) return { status: "MALFORMED_AIBRC_MARKER", reason: "TRAILING_SCRIPT_OPERATION" };
-  return { status: "VALID_AIBRC_PAYLOAD", payload: import_buffer2.Buffer.from(available.subarray(0, declaredLength)) };
+  return { status: "VALID_AIBRC_PAYLOAD", payload: import_buffer4.Buffer.from(available.subarray(0, declaredLength)) };
 }
 function extractAibrcPayloadsFromOutputs(outputs) {
   const discoveries = outputs.map((output, outputIndex) => ({
@@ -2218,35 +2381,926 @@ function classifyExtractedAibrcTransaction(extraction, context) {
   return { ...classifyProtocolPayload(extraction.payloads[0], context), ...counts };
 }
 
+// src/agent-key.ts
+var import_buffer8 = __toESM(require_buffer(), 1);
+
+// src/agent-key-wire.ts
+var import_buffer5 = __toESM(require_buffer(), 1);
+var AGENT_KEY_WIRE_VERSION = 2;
+var opcodes = { delegate: 3, revoke: 4, transfer_for: 5, revoke_all: 6 };
+function networkByte(network) {
+  assertUInt(network, 3 /* REGTEST */, "UNKNOWN_NETWORK");
+  return import_buffer5.Buffer.from([network]);
+}
+function id(value) {
+  return normalizedHex(value, 32);
+}
+function deriveGrantId(network, confirmedTxid, owner, assetId) {
+  return taggedHash("AIBRC/grant/v1", import_buffer5.Buffer.concat([networkByte(network), id(confirmedTxid), import_buffer5.Buffer.from([0]), id(owner), id(assetId)]));
+}
+function deriveOwnerEpoch(network, owner, blockHash, confirmedTxid) {
+  return taggedHash("AIBRC/owner-epoch/v1", import_buffer5.Buffer.concat([networkByte(network), id(owner), id(blockHash), id(confirmedTxid)]));
+}
+function deriveGroupRevision(network, owner, agent, assetId, blockHash, confirmedTxid) {
+  return taggedHash("AIBRC/group-revision/v1", import_buffer5.Buffer.concat([
+    networkByte(network),
+    id(owner),
+    id(agent),
+    id(assetId),
+    id(blockHash),
+    id(confirmedTxid)
+  ]));
+}
+function grantContextDigest(network, owner, agent, assetId, epoch, revision, remaining) {
+  if (typeof remaining !== "bigint") throw new TypeError("remaining must be a bigint");
+  return taggedHash("AIBRC/expected-context/v1", import_buffer5.Buffer.concat([
+    networkByte(network),
+    id(owner),
+    id(agent),
+    id(assetId),
+    id(epoch),
+    id(revision),
+    encodeU128(remaining)
+  ]));
+}
+function deriveGrantContext(network, owner, agent, assetId, epoch, revision, remaining) {
+  return grantContextDigest(network, owner, agent, assetId, epoch, revision, remaining).slice(0, 22);
+}
+function receiverIndex(index) {
+  assertUInt(index, 65535, "RECEIVER_OUTPUT_INDEX_OUT_OF_RANGE");
+  return encodeVarUint(BigInt(index), 0xffffn, "RECEIVER_OUTPUT_INDEX_OUT_OF_RANGE");
+}
+function encodeAgentKeyInstruction(input) {
+  assertUInt(input.network, 3 /* REGTEST */, "UNKNOWN_NETWORK");
+  assertUInt(input.authInputIndex, 65535, "INVALID_AUTH_INPUT");
+  const auth = import_buffer5.Buffer.alloc(2);
+  auth.writeUInt16BE(input.authInputIndex);
+  const fields = [auth];
+  switch (input.operation) {
+    case "delegate": {
+      if (!Number.isInteger(input.expiry) || input.expiry < 0 || input.expiry > 4294967295) throw new RangeError("expiry must be uint32");
+      const expiry = import_buffer5.Buffer.alloc(4);
+      expiry.writeUInt32BE(input.expiry);
+      fields.push(id(input.assetId), receiverIndex(input.agentOutputIndex), encodeVarUint(input.cap, MAX_U128), expiry, normalizedHex(input.expectedContext, 11));
+      break;
+    }
+    case "revoke":
+      fields.push(id(input.grantId));
+      break;
+    case "revoke_all":
+      break;
+    case "transfer_for":
+      if (input.allocations.length === 0) throw new ProtocolError("EMPTY_ALLOCATIONS");
+      if (input.allocations.length > MAX_ALLOCATIONS) throw new ProtocolError("TOO_MANY_ALLOCATIONS");
+      fields.push(import_buffer5.Buffer.from([input.allocations.length]), id(input.grantId));
+      for (const item of input.allocations) fields.push(receiverIndex(item.receiverOutputIndex), encodeVarUint(item.amount, MAX_U128));
+      break;
+    default:
+      throw new ProtocolError("UNKNOWN_OPCODE");
+  }
+  return envelope(input.network, opcodes[input.operation], import_buffer5.Buffer.concat(fields), AGENT_KEY_WIRE_VERSION);
+}
+function operationFor(opcode) {
+  switch (opcode) {
+    case opcodes.delegate:
+      return "delegate";
+    case opcodes.revoke:
+      return "revoke";
+    case opcodes.transfer_for:
+      return "transfer_for";
+    case opcodes.revoke_all:
+      return "revoke_all";
+    default:
+      return null;
+  }
+}
+function agentKeyPrefix({ opcode, body }) {
+  const operation = operationFor(opcode);
+  const grantOffset = operation === "transfer_for" ? 3 : 2;
+  const hasGrant = (operation === "revoke" || operation === "transfer_for") && body.length >= grantOffset + 32;
+  return {
+    grantId: hasGrant ? body.toString("hex", grantOffset, grantOffset + 32) : null,
+    assetId: operation === "delegate" && body.length >= 34 ? body.toString("hex", 2, 34) : null,
+    operation
+  };
+}
+function ensureBytes(body, end) {
+  if (body.length < end) throw new ProtocolError("TRUNCATED_PAYLOAD");
+}
+function ensureEnd(body, end) {
+  if (end !== body.length) throw new ProtocolError("LENGTH_MISMATCH");
+}
+function decodeAgentKeyBody(parsed) {
+  const { body, network, opcode } = parsed;
+  const operation = operationFor(opcode);
+  if (!operation) throw new ProtocolError("UNKNOWN_OPCODE");
+  assertBodyLength(parsed);
+  const prefixLength = operation === "revoke_all" ? 2 : operation === "transfer_for" ? 35 : 34;
+  ensureBytes(body, prefixLength);
+  const authInputIndex = body.readUInt16BE(0);
+  switch (operation) {
+    case "revoke_all":
+      ensureEnd(body, 2);
+      return { operation, network, authInputIndex };
+    case "revoke":
+      ensureEnd(body, 34);
+      return { operation, network, authInputIndex, grantId: body.toString("hex", 2, 34) };
+    case "delegate": {
+      const agent = decodeVarUint(body, 34, 0xffffn, "RECEIVER_OUTPUT_INDEX_OUT_OF_RANGE");
+      const cap = decodeVarUint(body, agent.nextOffset, MAX_U128);
+      const end = cap.nextOffset + 4 + 11;
+      ensureBytes(body, end);
+      ensureEnd(body, end);
+      return {
+        operation,
+        network,
+        authInputIndex,
+        assetId: body.toString("hex", 2, 34),
+        agentOutputIndex: Number(agent.value),
+        cap: cap.value,
+        expiry: body.readUInt32BE(cap.nextOffset),
+        expectedContext: body.toString("hex", cap.nextOffset + 4, end)
+      };
+    }
+    case "transfer_for": {
+      const count = body.readUInt8(2);
+      if (count === 0) throw new ProtocolError("EMPTY_ALLOCATIONS");
+      if (count > MAX_ALLOCATIONS) throw new ProtocolError("TOO_MANY_ALLOCATIONS");
+      let offset = 35;
+      const allocations = [];
+      for (let i = 0; i < count; i++) {
+        const receiver = decodeVarUint(body, offset, 0xffffn, "RECEIVER_OUTPUT_INDEX_OUT_OF_RANGE");
+        const amount = decodeVarUint(body, receiver.nextOffset, MAX_U128);
+        allocations.push({ receiverOutputIndex: Number(receiver.value), amount: amount.value });
+        offset = amount.nextOffset;
+      }
+      ensureEnd(body, offset);
+      return { operation, network, authInputIndex, grantId: body.toString("hex", 3, 35), allocations };
+    }
+  }
+}
+function decodeAgentKeyInstruction(payload) {
+  const parsed = parseEnvelopeHeader(payload);
+  if (parsed.version !== AGENT_KEY_WIRE_VERSION) throw new ProtocolError("UNKNOWN_VERSION");
+  return decodeAgentKeyBody(parsed);
+}
+
+// src/delivery.ts
+var import_buffer6 = __toESM(require_buffer(), 1);
+var DELIVERY_VERSION = 3;
+var MAX_DELIVERY_INPUTS = 16;
+var id2 = /^[0-9a-f]{64}$/;
+var u16 = (n) => Number.isInteger(n) && n >= 0 && n <= 65535;
+function requireWire(ok, reason) {
+  if (!ok) throw new ProtocolError(reason);
+}
+function requireState(ok) {
+  if (!ok) throw new Error("DELIVERY_STATE_UNAVAILABLE");
+}
+function deliveryActive(height, activation) {
+  if (activation == null) return false;
+  requireState(Number.isSafeInteger(activation) && activation >= 0 && activation <= 4294967295);
+  return height >= activation;
+}
+function deliveryKey(point) {
+  requireState(id2.test(point.txidDisplayBytes) && Number.isInteger(point.vout) && point.vout >= 0 && point.vout <= 4294967295);
+  return point.txidDisplayBytes + ":" + point.vout;
+}
+function assertDeliveryRow(row) {
+  requireState(id2.test(row.assetId) && id2.test(row.owner) && id2.test(row.txidDisplayBytes) && u16(row.vout) && typeof row.amount === "bigint" && row.amount > 0n && row.amount <= MAX_U128);
+}
+function checkLegs(legs, tx) {
+  const seen = /* @__PURE__ */ new Set();
+  let total = 0n;
+  for (const leg of legs) {
+    requireWire(leg.kind === 0 || leg.kind === 1, "BAD_KIND");
+    requireWire(u16(leg.vout), "BAD_OUTPUT");
+    if (tx) {
+      const output = tx.outputs[leg.vout];
+      requireWire(output && classifyScriptPubKey(output.scriptPubKeyHex) !== "UNSUPPORTED", "BAD_OUTPUT");
+    }
+    requireWire(!seen.has(leg.vout), "DUPLICATE_OUTPUT");
+    seen.add(leg.vout);
+    requireWire(leg.amount !== 0n, "ZERO_AMOUNT");
+    requireWire(typeof leg.amount === "bigint" && leg.amount > 0n && (total += leg.amount) <= MAX_U128, "U128_OVERFLOW");
+  }
+}
+function encodeDelivery(network, op) {
+  requireWire(Number.isInteger(network) && network >= 0 && network <= 3, "UNKNOWN_NETWORK");
+  requireWire(id2.test(op.assetId), "UNKNOWN_ASSET");
+  const create = op.kind === "CREATE";
+  requireWire(create || op.kind === "MOVE", "UNKNOWN_OPCODE");
+  if (!create) requireWire(op.legs.length === 1 || op.legs.length === 2, "BAD_LAYOUT");
+  const body = import_buffer6.Buffer.alloc(create ? 52 : 33 + 19 * op.legs.length);
+  if (create) {
+    requireWire(u16(op.authVin), "INVALID_AUTH");
+    checkLegs([{ kind: 1, vout: op.vout, amount: op.amount }]);
+    body.writeUInt16BE(op.authVin, 0);
+    body.write(op.assetId, 2, "hex");
+    body.writeUInt16BE(op.vout, 34);
+    body.write(op.amount.toString(16).padStart(32, "0"), 36, "hex");
+  } else {
+    requireWire(u16(op.count) && op.count > 0 && op.count <= MAX_DELIVERY_INPUTS, "BAD_COUNT");
+    checkLegs(op.legs);
+    body.write(op.assetId, 0, "hex");
+    body[32] = op.count;
+    op.legs.forEach(({ kind, vout, amount }, i) => {
+      const off = 33 + 19 * i;
+      body[off] = kind;
+      body.writeUInt16BE(vout, off + 1);
+      body.write(amount.toString(16).padStart(32, "0"), off + 3, "hex");
+    });
+  }
+  return import_buffer6.Buffer.concat([MAGIC, import_buffer6.Buffer.from([DELIVERY_VERSION, network, create ? 7 : 8, 0, body.length]), body]);
+}
+function decodeDelivery(raw, network) {
+  requireWire(raw.subarray(0, 4).equals(MAGIC), "NOT_AIBRC");
+  requireWire(raw.length >= HEADER_LENGTH, "TRUNCATED_PAYLOAD");
+  requireWire(raw.length <= MAX_AIBRC_PAYLOAD_BYTES, "PAYLOAD_TOO_LARGE");
+  requireWire(raw[5] === network && network <= 3, "UNKNOWN_NETWORK");
+  requireWire(raw[4] === DELIVERY_VERSION, "UNKNOWN_VERSION");
+  requireWire(raw[6] === 7 || raw[6] === 8, "UNKNOWN_OPCODE");
+  const body = raw.subarray(HEADER_LENGTH);
+  requireWire(body.length === raw.readUInt16BE(7), "LENGTH_MISMATCH");
+  requireWire(body.length === 52 || raw[6] === 8 && body.length === 71, "BAD_LAYOUT");
+  const quantity = (off) => BigInt("0x" + body.toString("hex", off, off + 16));
+  if (raw[6] === 7) return {
+    kind: "CREATE",
+    authVin: body.readUInt16BE(),
+    assetId: body.toString("hex", 2, 34),
+    vout: body.readUInt16BE(34),
+    amount: quantity(36)
+  };
+  const legs = [];
+  for (let off = 33; off < body.length; off += 19) {
+    legs.push({ kind: body[off], vout: body.readUInt16BE(off + 1), amount: quantity(off + 3) });
+  }
+  return { kind: "MOVE", assetId: body.toString("hex", 0, 32), count: body[32], legs };
+}
+function settleDeliveries(state, tx, network, inputs, lookup, marker, instruction, activeLocks) {
+  requireState(id2.test(tx.txid) && (typeof instruction === "function" || instruction.status !== "NEEDS_UPGRADE"));
+  const evaluate = () => {
+    const result2 = typeof instruction === "function" ? instruction() : instruction;
+    requireState(result2.status !== "NEEDS_UPGRADE");
+    return result2;
+  };
+  const spent = inputs.map((point) => {
+    if (!point) return null;
+    const key = deliveryKey(point), row = lookup(key);
+    if (!row) return null;
+    assertDeliveryRow(row);
+    requireState(deliveryKey(row) === key && state.assetsById.has(row.assetId));
+    return row;
+  });
+  const hits = spent.filter((x) => x !== null);
+  requireState(new Set(hits.map(deliveryKey)).size === hits.length);
+  const created = [], credits = [];
+  let result, moveCount = 0, debit;
+  if (marker) {
+    evaluate();
+    requireState(inputs.length === tx.inputs.length);
+    try {
+      const op = decodeDelivery(marker, network);
+      const { assetId } = op;
+      requireWire(state.assetsById.get(assetId)?.network === network, "UNKNOWN_ASSET");
+      if (op.kind === "CREATE") {
+        const input = tx.inputs[op.authVin];
+        requireWire(input && inputs[op.authVin] && validateAuthorization(input) === "VALID", "INVALID_AUTH");
+        checkLegs([{ kind: 1, vout: op.vout, amount: op.amount }], tx);
+        const owner = deriveAccountKey(input.prevoutScriptPubKeyHex);
+        const key = assetId + ":" + owner, balance = state.balances.get(key) ?? 0n;
+        const locked = activeLocks?.get(key) ?? 0n;
+        requireState(locked >= 0n && locked <= balance);
+        requireWire(balance - locked >= op.amount, "INSUFFICIENT_BALANCE");
+        debit = { assetId, owner, amount: op.amount };
+        created.push({
+          txidDisplayBytes: tx.txid,
+          vout: op.vout,
+          assetId,
+          owner: deriveAccountKey(tx.outputs[op.vout].scriptPubKeyHex),
+          amount: op.amount
+        });
+      } else {
+        requireWire(op.count > 0 && op.count <= MAX_DELIVERY_INPUTS && op.count <= spent.length, "BAD_COUNT");
+        const group = spent.slice(0, op.count).filter((x) => x !== null);
+        requireWire(group.length, "MISSING_DELIVERY");
+        requireWire(group.every((row) => row.assetId === assetId), "WRONG_ASSET");
+        const owner = group[0].owner;
+        requireWire(group.every((row) => row.owner === owner), "MIXED_OWNERS");
+        checkLegs(op.legs, tx);
+        moveCount = op.count;
+        let remaining = group.reduce((sum, row) => sum + row.amount, 0n);
+        requireState(remaining <= MAX_U128);
+        for (const leg of op.legs) {
+          if (!remaining) break;
+          const amount = remaining < leg.amount ? remaining : leg.amount;
+          const dest = deriveAccountKey(tx.outputs[leg.vout].scriptPubKeyHex);
+          if (leg.kind) created.push({ txidDisplayBytes: tx.txid, vout: leg.vout, assetId, owner: dest, amount });
+          else credits.push({ assetId, owner: dest, amount, reason: "ALLOCATION" });
+          remaining -= amount;
+        }
+        if (remaining) credits.push({ assetId, owner, amount: remaining, reason: "SURPLUS" });
+      }
+      result = { status: "APPLIED", reason: "VALID", assetId };
+    } catch (error) {
+      if (!(error instanceof ProtocolError)) throw error;
+      result = { status: "NO_OP", reason: error.reason };
+    }
+  }
+  for (const row of spent.slice(moveCount)) {
+    if (row) credits.push({ assetId: row.assetId, owner: row.owner, amount: row.amount, reason: "REFUND" });
+  }
+  const next = /* @__PURE__ */ new Map();
+  function change(key, amount) {
+    const value = (next.get(key) ?? state.balances.get(key) ?? 0n) + amount;
+    requireState(value >= 0n && value <= MAX_U128);
+    next.set(key, value);
+  }
+  for (const row of created) requireState(!lookup(deliveryKey(row)));
+  if (debit) change(debit.assetId + ":" + debit.owner, -debit.amount);
+  for (const row of credits) change(row.assetId + ":" + row.owner, row.amount);
+  for (const [key, value] of next) {
+    if (value) state.balances.set(key, value);
+    else state.balances.delete(key);
+  }
+  return { result: result ?? evaluate(), spent, created, credits, moveCount, ...debit ? { debit } : {} };
+}
+function* deliveryStateChunks(base, ordered) {
+  requireState(base.at(-1) === 125);
+  let prev;
+  for (const row of ordered) {
+    assertDeliveryRow(row);
+    if (prev) {
+      requireState(row.txidDisplayBytes > prev.txidDisplayBytes || row.txidDisplayBytes === prev.txidDisplayBytes && row.vout > prev.vout);
+      yield import_buffer6.Buffer.from(",");
+    } else {
+      yield base.subarray(0, -1);
+      yield import_buffer6.Buffer.from(',"deliveries":[');
+    }
+    yield import_buffer6.Buffer.from(JSON.stringify([row.txidDisplayBytes, row.vout, row.assetId, row.owner, row.amount.toString()]));
+    prev = row;
+  }
+  yield prev ? import_buffer6.Buffer.from("]}") : base;
+}
+function deliveryStateHash(base, ordered) {
+  const hash = sha2562.create();
+  for (const chunk of deliveryStateChunks(base, ordered)) hash.update(chunk);
+  return import_buffer6.Buffer.from(hash.digest()).toString("hex");
+}
+
+// src/agent-key-state.ts
+var import_buffer7 = __toESM(require_buffer(), 1);
+var INITIAL_GRANT_MARKER = "00".repeat(32);
+var ReversibleMap = class extends Map {
+  constructor(recording, initial) {
+    super();
+    this.recording = recording;
+    if (initial) for (const [k, v] of initial) super.set(k, v);
+  }
+  recording;
+  record(key) {
+    const writes = this.recording.writes;
+    if (!writes) return;
+    if (this.has(key)) {
+      const before = this.get(key);
+      writes.push(() => {
+        super.set(key, before);
+      });
+    } else {
+      writes.push(() => {
+        super.delete(key);
+      });
+    }
+  }
+  set(key, value) {
+    this.record(key);
+    return super.set(key, value);
+  }
+  delete(key) {
+    if (!this.has(key)) return false;
+    this.record(key);
+    return super.delete(key);
+  }
+};
+function rewind(writes) {
+  for (let i = writes.length - 1; i >= 0; i--) writes[i]();
+  writes.length = 0;
+}
+function groupKey(owner, agent, asset) {
+  return owner + agent + asset;
+}
+function canonicalId(value) {
+  return typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
+}
+function compare(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+function serializeAgentKeyState(base, grants, groups, epochs) {
+  const grantRows = [...grants].sort((a, b) => compare(a.id, b.id)).map((g) => [
+    g.id,
+    g.owner,
+    g.agent,
+    g.asset,
+    g.cap.toString(),
+    g.remaining.toString(),
+    g.height,
+    g.expiry,
+    g.grantE
+  ]);
+  const groupRows = [...groups].sort(
+    (a, b) => compare(a.owner, b.owner) || compare(a.agent, b.agent) || compare(a.asset, b.asset)
+  ).map((g) => [g.owner, g.agent, g.asset, g.revision]);
+  const ownerRows = [...epochs].sort(([a], [b]) => compare(a, b));
+  return import_buffer7.Buffer.from(JSON.stringify({
+    ...canonicalStateFields(base),
+    grants: grantRows.length ? grantRows : void 0,
+    grantGroups: groupRows.length ? groupRows : void 0,
+    ownerEpochs: ownerRows.length ? ownerRows : void 0
+  }), "utf8");
+}
+var GrantState = class {
+  constructor(network, preState = createProtocolState()) {
+    this.network = network;
+    const initial = "protocol" in preState ? preState.protocol : preState;
+    const assets = /* @__PURE__ */ new Map();
+    for (const [id3, asset] of initial.assetsById) assets.set(id3, { ...asset, locator: { ...asset.locator } });
+    this.protocol = {
+      assetsById: new ReversibleMap(this.recording, assets),
+      assetIdByName: new ReversibleMap(this.recording, initial.assetIdByName),
+      assetIdByLocator: new ReversibleMap(this.recording, initial.assetIdByLocator),
+      balances: new ReversibleMap(this.recording, initial.balances)
+    };
+    if ("protocol" in preState) this.loadPreState(preState);
+  }
+  network;
+  recording = {};
+  revision = {};
+  protocol;
+  grants = new ReversibleMap(this.recording);
+  epochs = new ReversibleMap(this.recording);
+  groups = new ReversibleMap(this.recording);
+  // Non-consensus lookup for the authority in force at a CREATE's exact
+  // transaction position. Replacements and reorgs update it with the same undo.
+  byOwnerAsset = new ReversibleMap(this.recording);
+  indexGrant(g) {
+    const key = balanceKey(g.asset, g.owner);
+    let ids = this.byOwnerAsset.get(key);
+    if (!ids) {
+      ids = new ReversibleMap(this.recording);
+      this.byOwnerAsset.set(key, ids);
+    }
+    ids.set(g.id, true);
+  }
+  unindexGrant(g) {
+    const key = balanceKey(g.asset, g.owner), ids = this.byOwnerAsset.get(key);
+    if (!ids?.delete(g.id)) throw Error("AGENT_KEY_GRANT_INDEX_MISMATCH");
+    if (!ids.size) this.byOwnerAsset.delete(key);
+  }
+  hasActiveGrant(owner, asset, height) {
+    const ids = this.byOwnerAsset.get(balanceKey(asset, owner));
+    if (!ids) return false;
+    const epoch = this.epoch(owner);
+    for (const id3 of ids.keys()) {
+      const g = this.grants.get(id3);
+      if (!g || g.owner !== owner || g.asset !== asset) throw Error("AGENT_KEY_GRANT_INDEX_MISMATCH");
+      if (g.grantE === epoch && g.height < height && height <= g.expiry && g.remaining > 0n) return true;
+    }
+    return false;
+  }
+  loadPreState(pre) {
+    for (const [owner, epoch] of pre.ownerEpochs) {
+      if (!canonicalId(owner) || !canonicalId(epoch) || this.epochs.has(owner)) throw new Error("INVALID_OWNER_EPOCH_ROW");
+      this.epochs.set(owner, epoch);
+    }
+    for (const row of pre.grantGroups) {
+      const key = groupKey(row.owner, row.agent, row.asset);
+      if (![row.owner, row.agent, row.asset, row.revision].every(canonicalId) || this.groups.has(key) || this.protocol.assetsById.get(row.asset)?.network !== this.network) throw new Error("INVALID_GRANT_GROUP_ROW");
+      this.groups.set(key, { ...row, grantId: null });
+    }
+    for (const g of pre.grants) {
+      const group = this.group(g.owner, g.agent, g.asset);
+      if (!group || group.grantId !== null || ![g.id, g.owner, g.agent, g.asset, g.grantE].every(canonicalId) || this.grants.has(g.id) || g.owner === g.agent || typeof g.remaining !== "bigint" || typeof g.cap !== "bigint" || g.remaining <= 0n || g.remaining > g.cap || g.cap > MAX_U128 || !Number.isInteger(g.height) || g.height < 0 || !Number.isInteger(g.expiry) || g.expiry > 4294967295 || g.expiry < g.height + 1) throw new Error("INVALID_GRANT_ROW");
+      this.grants.set(g.id, { ...g });
+      this.indexGrant(g);
+      this.groups.set(groupKey(g.owner, g.agent, g.asset), { ...group, grantId: g.id });
+    }
+  }
+  applyBlock(apply) {
+    const previous = this.revision;
+    const current = {};
+    const writes = [];
+    if (this.recording.writes) throw new Error("BLOCK_ALREADY_IN_PROGRESS");
+    this.recording.writes = writes;
+    try {
+      const value = apply();
+      this.revision = current;
+      return {
+        value,
+        rollback: () => {
+          if (this.recording.writes || this.revision !== current) throw new Error("ROLLBACK_REQUIRES_CURRENT_BLOCK");
+          rewind(writes);
+          this.revision = previous;
+        }
+      };
+    } catch (error) {
+      rewind(writes);
+      throw error;
+    } finally {
+      delete this.recording.writes;
+    }
+  }
+  balance(asset, account) {
+    return this.protocol.balances.get(balanceKey(asset, account)) ?? 0n;
+  }
+  epoch(owner) {
+    return this.epochs.get(owner) ?? INITIAL_GRANT_MARKER;
+  }
+  group(owner, agent, asset) {
+    return this.groups.get(groupKey(owner, agent, asset));
+  }
+  context(owner, agent, asset) {
+    const epoch = this.epoch(owner);
+    const group = this.group(owner, agent, asset);
+    const grant = group?.grantId ? this.grants.get(group.grantId) : void 0;
+    const remaining = grant?.grantE === epoch ? grant.remaining : 0n;
+    return deriveGrantContext(this.network, owner, agent, asset, epoch, group?.revision ?? INITIAL_GRANT_MARKER, remaining);
+  }
+  replace(grant, revision) {
+    const { owner, agent, asset, id: id3 } = grant;
+    const key = groupKey(owner, agent, asset);
+    const old = this.groups.get(key);
+    if (old?.grantId) {
+      this.unindexGrant(this.grants.get(old.grantId));
+      this.grants.delete(old.grantId);
+    }
+    this.grants.set(id3, grant);
+    this.indexGrant(grant);
+    this.groups.set(key, { owner, agent, asset, revision, grantId: id3 });
+  }
+  remove(grant, revision) {
+    const key = groupKey(grant.owner, grant.agent, grant.asset);
+    const group = this.groups.get(key);
+    this.unindexGrant(grant);
+    this.grants.delete(grant.id);
+    if (group.grantId === grant.id) {
+      this.groups.set(key, { ...group, revision: revision ?? group.revision, grantId: null });
+    }
+  }
+  bytes() {
+    return serializeAgentKeyState(this.protocol, this.grants.values(), this.groups.values(), this.epochs);
+  }
+  hash() {
+    return sha256Bytes(this.bytes()).toString("hex");
+  }
+};
+
+// src/agent-key.ts
+function assertNoAgentKeyOutputs(outputs) {
+  for (const { script } of outputs) {
+    const parsed = extractAibrcPayloadFromScript(import_buffer8.Buffer.from(script).toString("hex"));
+    if (parsed.status === "VALID_AIBRC_PAYLOAD" && parsed.payload[4] === AGENT_KEY_WIRE_VERSION)
+      throw new Error("AIBRC_AGENT_KEY_OUTPUT_NOT_ALLOWED");
+  }
+}
+var AgentKeyEvidenceError = class extends Error {
+  constructor(message, txIndex, inputIndex, reason = "MISSING_BLOCK_OR_RULE_DATA") {
+    super(message);
+    this.txIndex = txIndex;
+    this.inputIndex = inputIndex;
+    this.reason = reason;
+  }
+  txIndex;
+  inputIndex;
+  reason;
+};
+var UpgradeRequired = class extends Error {
+  constructor(txIndex) {
+    super("UNKNOWN_VERSION");
+    this.txIndex = txIndex;
+  }
+  txIndex;
+};
+function hash32(value) {
+  if (typeof value !== "string" || !/^[a-fA-F0-9]{64}$/.test(value)) throw new AgentKeyEvidenceError("32-byte identity required");
+  return value.toLowerCase();
+}
+function scriptBytesKnown(value) {
+  return typeof value === "string" && /^(?:[a-fA-F0-9]{2})*$/.test(value);
+}
+function resolvedInputs(transaction) {
+  const { inputs, inputCount } = transaction;
+  if (!Number.isSafeInteger(inputCount) || inputCount < 0 || inputs?.length !== inputCount) {
+    throw new AgentKeyEvidenceError("Complete prevouts required", transaction.txIndex, void 0, "MISSING_PREVOUT");
+  }
+  const result = [];
+  for (const [index, input] of inputs.entries()) {
+    if (!input || !scriptBytesKnown(input.prevoutScriptPubKeyHex)) {
+      throw new AgentKeyEvidenceError("Missing input prevout", transaction.txIndex, index, "MISSING_PREVOUT");
+    }
+    result.push(input);
+  }
+  return result;
+}
+function settled(fields, reason) {
+  return { status: reason === "VALID" ? "APPLIED" : "NO_OP", reason, ...fields };
+}
+function applyGrant(state, instruction, tx, blockHash, owner, fields, observation) {
+  const { assetId, agentOutputIndex, cap, expiry, expectedContext, network } = instruction;
+  if (state.protocol.assetsById.get(assetId)?.network !== network) return settled(fields, "UNKNOWN_ASSET");
+  const output = tx.outputs[agentOutputIndex];
+  if (!output || isOpReturnScript(output.scriptPubKeyHex)) return settled(fields, "INVALID_AGENT_OUTPUT");
+  if (classifyScriptPubKey(output.scriptPubKeyHex) === "UNSUPPORTED") return settled(fields, "UNSUPPORTED_SCRIPT");
+  const agent = deriveAccountKey(output.scriptPubKeyHex);
+  if (owner === agent) return settled(fields, "SELF_GRANT");
+  if (cap === 0n) return settled(fields, "ZERO_AMOUNT");
+  if (state.balance(assetId, owner) === 0n) return settled(fields, "ZERO_OWNER_BALANCE");
+  if (expiry < tx.blockHeight + 1) return settled(fields, "GRANT_EXPIRY_TOO_EARLY");
+  if (expectedContext !== state.context(owner, agent, assetId)) return settled(fields, "GRANT_CONTEXT_MISMATCH");
+  if (observation) {
+    observation.agent = agent;
+    const priorId = state.group(owner, agent, assetId)?.grantId;
+    if (priorId) {
+      observation.replaced = priorId;
+      observation.prior = state.grants.get(priorId);
+    }
+  }
+  const id3 = deriveGrantId(network, tx.txid, owner, assetId);
+  state.replace(
+    { id: id3, owner, agent, asset: assetId, cap, remaining: cap, height: tx.blockHeight, expiry, grantE: state.epoch(owner) },
+    deriveGroupRevision(network, owner, agent, assetId, blockHash, tx.txid)
+  );
+  return settled({ ...fields, grantId: id3 }, "VALID");
+}
+function applyGrantPayment(state, grant, instruction, tx, fields) {
+  if (grant.grantE !== state.epoch(grant.owner)) return settled(fields, "GRANT_EPOCH_MISMATCH");
+  if (tx.blockHeight < grant.height + 1) return settled(fields, "GRANT_NOT_ACTIVE");
+  if (tx.blockHeight > grant.expiry) return settled(fields, "GRANT_EXPIRED");
+  let total = 0n;
+  for (const item of instruction.allocations) {
+    if (item.amount === 0n) return settled(fields, "ZERO_AMOUNT");
+    const output = tx.outputs[item.receiverOutputIndex];
+    if (!output || isOpReturnScript(output.scriptPubKeyHex)) return settled(fields, "INVALID_RECEIVER_OUTPUT");
+    if (classifyScriptPubKey(output.scriptPubKeyHex) === "UNSUPPORTED") return settled(fields, "UNSUPPORTED_SCRIPT");
+    total += item.amount;
+    if (total > MAX_U128) return settled(fields, "U128_OVERFLOW");
+  }
+  if (grant.remaining < total) return settled(fields, "ALLOWANCE_EXCEEDED");
+  if (state.balance(grant.asset, grant.owner) < total) return settled(fields, "INSUFFICIENT_BALANCE");
+  applyAllocationBalances(state.protocol, grant.asset, grant.owner, instruction.allocations, tx.outputs);
+  if (grant.remaining === total) state.remove(grant);
+  else state.grants.set(grant.id, { ...grant, remaining: grant.remaining - total });
+  return settled(fields, "VALID");
+}
+function executeAgentKey(state, parsed, tx, blockHash, observation) {
+  const fields = { ...agentKeyPrefix(parsed), debitedAccount: null, signingAccount: null, cleanup: false };
+  let instruction;
+  try {
+    instruction = decodeAgentKeyBody(parsed);
+  } catch (err) {
+    if (!(err instanceof ProtocolError)) throw err;
+    return settled(fields, err.reason);
+  }
+  const selected = tx.inputs[instruction.authInputIndex];
+  if (selected && !Number.isInteger(selected.sighashType)) throw new AgentKeyEvidenceError("Missing verified input authorization");
+  const auth = validateAuthorization(selected);
+  if (auth !== "VALID") return settled(fields, auth);
+  const script = selected.prevoutScriptPubKeyHex.toLowerCase();
+  const signer = deriveAccountKey(script);
+  fields.signingAccount = signer;
+  if (instruction.operation === "delegate" || instruction.operation === "revoke_all") fields.debitedAccount = signer;
+  if (instruction.operation !== "transfer_for" && tx.inputs.some((input) => input.prevoutScriptPubKeyHex.toLowerCase() !== script)) {
+    return settled(fields, "MANAGEMENT_INPUT_SCRIPT_MISMATCH");
+  }
+  if (instruction.operation === "delegate") return applyGrant(state, instruction, tx, blockHash, signer, fields, observation);
+  if (instruction.operation === "revoke_all") {
+    state.epochs.set(signer, deriveOwnerEpoch(instruction.network, signer, blockHash, tx.txid));
+    return settled(fields, "VALID");
+  }
+  const grant = state.grants.get(instruction.grantId);
+  if (!grant) return settled(fields, "UNKNOWN_GRANT");
+  if (instruction.operation === "revoke" && signer !== grant.owner) return settled(fields, "NOT_GRANT_OWNER");
+  if (instruction.operation === "transfer_for" && signer !== grant.agent) return settled(fields, "NOT_GRANT_AGENT");
+  if (observation) {
+    observation.prior = grant;
+    observation.agent = grant.agent;
+  }
+  fields.debitedAccount = grant.owner;
+  fields.assetId = grant.asset;
+  if (instruction.operation === "transfer_for") return applyGrantPayment(state, grant, instruction, tx, fields);
+  fields.cleanup = state.epoch(grant.owner) !== grant.grantE;
+  state.remove(grant, fields.cleanup ? void 0 : deriveGroupRevision(instruction.network, grant.owner, grant.agent, grant.asset, blockHash, tx.txid));
+  return settled(fields, "VALID");
+}
+function indexedEffect(state, height, result, observation) {
+  const { prior, replaced } = observation;
+  const applied = result.status === "APPLIED";
+  const current = result.grantId && (prior || applied) ? state.grants.get(result.grantId) : void 0;
+  let disposition = "NO_OP";
+  if (applied) {
+    switch (result.operation) {
+      case "delegate":
+        disposition = replaced ? "REPLACED" : "CREATED";
+        break;
+      case "revoke":
+        disposition = result.cleanup ? "CLEANED" : "REVOKED";
+        break;
+      case "revoke_all":
+        disposition = "INVALIDATED_ALL";
+        break;
+      case "transfer_for":
+        disposition = current ? "SPENT" : "EXHAUSTED";
+        break;
+    }
+  }
+  let grantState = null;
+  if (current) {
+    if (current.grantE !== state.epoch(current.owner)) grantState = "OLD_EPOCH";
+    else if (height <= current.height) grantState = "IMMATURE";
+    else grantState = height > current.expiry ? "EXPIRED" : "ACTIVE";
+  } else if (disposition === "EXHAUSTED" || disposition === "REVOKED" || disposition === "CLEANED") {
+    grantState = disposition;
+  }
+  const remaining = current?.remaining ?? (disposition === "EXHAUSTED" ? 0n : null);
+  const deducted = disposition === "SPENT" || disposition === "EXHAUSTED" ? prior.remaining - remaining : 0n;
+  return {
+    agent: observation.agent ?? null,
+    replacedGrantId: replaced ?? null,
+    replacedRemaining: replaced ? prior.remaining.toString() : null,
+    beforeRemaining: prior?.id === result.grantId ? prior.remaining.toString() : null,
+    remaining: remaining?.toString() ?? null,
+    grantState,
+    spent: deducted.toString(),
+    disposition
+  };
+}
+var AgentKeyProtocol = class {
+  #state;
+  #activation;
+  #future;
+  #names;
+  constructor(rules, verifiedPreState) {
+    if (!rules || !Number.isInteger(rules.expectedNetwork) || rules.expectedNetwork < 0 || rules.expectedNetwork > 3 /* REGTEST */) {
+      throw new AgentKeyEvidenceError("EXPECTED_NETWORK_REQUIRED");
+    }
+    this.#activation = rules.activationHeight ?? null;
+    if (this.#activation !== null && (!Number.isSafeInteger(this.#activation) || this.#activation < 0)) {
+      throw new AgentKeyEvidenceError("Invalid activation height");
+    }
+    const future = new Map(rules.futureActivationHeights);
+    for (const [v, h] of future) {
+      if (!Number.isInteger(v) || v <= AGENT_KEY_WIRE_VERSION || v > 255 || !Number.isSafeInteger(h) || h < 0) {
+        throw new AgentKeyEvidenceError("Invalid future version schedule");
+      }
+    }
+    this.#future = future;
+    this.#names = { ...rules.namePolicy ?? NAME_POLICY_V1_SCHEDULE };
+    if (verifiedPreState && "protocol" in verifiedPreState) {
+      const { grants, grantGroups, ownerEpochs } = verifiedPreState;
+      const k = this.#activation;
+      if (k === null && (grants.length || grantGroups.length || ownerEpochs.length)) {
+        throw new AgentKeyEvidenceError("Cold schedule cannot resume an activated pre-state");
+      }
+      if (k !== null && grants.some((grant) => grant.height < k)) {
+        throw new AgentKeyEvidenceError("Grant predates this schedule");
+      }
+    }
+    this.#state = new GrantState(rules.expectedNetwork, verifiedPreState);
+  }
+  canonicalBytes() {
+    return this.#state.bytes();
+  }
+  stateHash() {
+    return this.#state.hash();
+  }
+  balanceOf(asset, account) {
+    return this.#state.balance(hash32(asset), hash32(account));
+  }
+  grant(id3) {
+    const grant = this.#state.grants.get(hash32(id3));
+    return grant && { ...grant };
+  }
+  ownerEpoch(owner) {
+    return this.#state.epoch(hash32(owner));
+  }
+  grantContext(owner, agent, asset) {
+    return this.#state.context(hash32(owner), hash32(agent), hash32(asset));
+  }
+  applyBlock(block) {
+    return this.runBlock(block, false);
+  }
+  applyIndexedBlock(block, delivery) {
+    return this.runBlock(block, true, delivery);
+  }
+  runBlock(block, indexed, delivery) {
+    if (!block || !Number.isSafeInteger(block.height) || block.height < 0 || !Array.isArray(block.transactions)) {
+      throw new AgentKeyEvidenceError("Missing verified block");
+    }
+    const blockHash = hash32(block.hash);
+    const names = namePolicyContextForBlock(this.#names, block.height);
+    const activatedVersions = /* @__PURE__ */ new Set();
+    for (const [version, height] of this.#future) if (block.height >= height) activatedVersions.add(version);
+    const context = { expectedNetwork: this.#state.network, activatedVersions, namePolicy: names };
+    const transactions = [...block.transactions];
+    if (transactions.some((tx) => !tx || !Number.isSafeInteger(tx.txIndex) || tx.txIndex < 0)) {
+      throw new AgentKeyEvidenceError("Missing verified transaction position");
+    }
+    transactions.sort((a, b) => a.txIndex - b.txIndex);
+    try {
+      const committed = this.#state.applyBlock(() => transactions.map((transaction, position) => {
+        const { txIndex } = transaction;
+        if (transactions[position - 1]?.txIndex === txIndex) {
+          throw new AgentKeyEvidenceError("Invalid transaction position");
+        }
+        const txid = hash32(transaction.txid);
+        const observation = indexed ? {} : void 0;
+        const execute = () => this.execute(transaction, txid, block.height, blockHash, context, observation);
+        let result;
+        if (delivery) {
+          const points = delivery.points(txIndex);
+          const extracted = extractAibrcPayloadsFromOutputs(transaction.outputs);
+          if (!points?.length || points.length !== transaction.inputCount || points.some((p) => p === null) && (points.length !== 1 || txIndex !== 0)) {
+            throw new AgentKeyEvidenceError("DELIVERY_INPUT_EVIDENCE_REQUIRED", txIndex);
+          }
+          const raw = extracted.recognizedMarkerCount === 1 && extracted.payloads.length === 1 && extracted.payloads[0][4] === DELIVERY_VERSION ? extracted.payloads[0] : null;
+          const inputs = extracted.payloads.length ? resolvedInputs(transaction) : [];
+          let agentResult;
+          const instruction = () => {
+            const applied = execute();
+            if (!("operation" in applied)) return applied;
+            agentResult = applied;
+            return {
+              status: applied.status,
+              reason: applied.reason,
+              ...applied.operation === "transfer_for" && applied.assetId ? { assetId: applied.assetId } : {}
+            };
+          };
+          const effect = settleDeliveries(
+            this.#state.protocol,
+            { txid, txIndex, blockHeight: block.height, inputs, outputs: [...transaction.outputs] },
+            this.#state.network,
+            points,
+            (key) => delivery.get(key),
+            raw,
+            instruction
+          );
+          const debit = effect.debit;
+          delivery.record(txid, txIndex, effect, raw, debit ? this.#state.hasActiveGrant(debit.owner, debit.assetId, block.height) : void 0);
+          result = agentResult ?? effect.result;
+        } else result = execute();
+        if (!observation || !("operation" in result)) return { txid, txIndex, result };
+        const agentKeyEffect = indexedEffect(this.#state, block.height, result, observation);
+        if (result.status === "APPLIED" && result.operation === "transfer_for") {
+          const { height, expiry, grantE, asset } = observation.prior;
+          const locator = this.#state.protocol.assetsById.get(asset).locator;
+          return {
+            txid,
+            txIndex,
+            result,
+            agentKeyEffect,
+            paymentTerms: { height, expiry, grantE, locatorHeight: locator.blockHeight, locatorIndex: locator.txIndex }
+          };
+        }
+        return { txid, txIndex, result, agentKeyEffect };
+      }));
+      return { status: "APPLIED", transactions: committed.value, rollback: committed.rollback };
+    } catch (err) {
+      if (err instanceof UpgradeRequired) return { status: "NEEDS_UPGRADE", reason: "UNKNOWN_VERSION", txIndex: err.txIndex };
+      throw err;
+    }
+  }
+  execute(transaction, txid, height, blockHash, context, observation) {
+    if (!Array.isArray(transaction.outputs)) throw new AgentKeyEvidenceError("Missing verified outputs", transaction.txIndex);
+    const outputs = [...transaction.outputs];
+    if (outputs.some((output) => !output || !scriptBytesKnown(output.scriptPubKeyHex))) throw new AgentKeyEvidenceError("Missing verified output");
+    const extraction = extractAibrcPayloadsFromOutputs(outputs);
+    const inputs = extraction.payloads.length ? resolvedInputs(transaction) : [];
+    const tx = { txid, txIndex: transaction.txIndex, blockHeight: height, inputs, outputs };
+    if (extraction.recognizedMarkerCount === 1 && extraction.payloads.length === 1 && this.#activation !== null && height >= this.#activation) {
+      let parsed;
+      try {
+        parsed = parseEnvelopeHeader(extraction.payloads[0]);
+      } catch (err) {
+        if (!(err instanceof ProtocolError)) throw err;
+        return { status: "NO_OP", reason: err.reason };
+      }
+      if (parsed.network !== context.expectedNetwork) return { status: "NO_OP", reason: "UNKNOWN_NETWORK" };
+      if (parsed.version === AGENT_KEY_WIRE_VERSION) return executeAgentKey(this.#state, parsed, tx, blockHash, observation);
+    }
+    const classified = classifyExtractedAibrcTransaction(extraction, context);
+    if (classified.status === "NEEDS_UPGRADE") throw new UpgradeRequired(transaction.txIndex);
+    if (classified.status !== "VALID") return { status: "NO_OP", reason: classified.reason };
+    const instruction = classified.instruction;
+    return instruction.kind === "DEPLOY" ? applyDeploy(instruction, tx, this.#state.protocol, context.namePolicy) : applyTransfer(instruction, tx, this.#state.protocol);
+  }
+};
+
 // src/index.ts
-var MAGIC = import_buffer3.Buffer.from("41494252", "hex");
-var WIRE_VERSION = 1;
-var HEADER_LENGTH = 9;
-var MAX_AIBRC_PAYLOAD_BYTES = 480;
-var MAX_PROTOCOL_PAYLOAD_BYTES = MAX_AIBRC_PAYLOAD_BYTES;
-var COMPAT_PAYLOAD_BYTES = 80;
-var MAX_ALLOCATIONS = 25;
-var MAX_U128 = (1n << 128n) - 1n;
-var NetworkId = /* @__PURE__ */ ((NetworkId2) => {
-  NetworkId2[NetworkId2["MAINNET"] = 0] = "MAINNET";
-  NetworkId2[NetworkId2["TESTNET"] = 1] = "TESTNET";
-  NetworkId2[NetworkId2["SIGNET"] = 2] = "SIGNET";
-  NetworkId2[NetworkId2["REGTEST"] = 3] = "REGTEST";
-  return NetworkId2;
-})(NetworkId || {});
+var import_buffer10 = __toESM(require_buffer(), 1);
 var Opcode = /* @__PURE__ */ ((Opcode2) => {
   Opcode2[Opcode2["DEPLOY"] = 1] = "DEPLOY";
   Opcode2[Opcode2["TRANSFER"] = 2] = "TRANSFER";
   return Opcode2;
 })(Opcode || {});
-var ProtocolError = class extends Error {
-  constructor(reason) {
-    super(reason);
-    this.reason = reason;
-    this.name = "ProtocolError";
-  }
-  reason;
-};
 var NAME_POLICY_V1_SCHEDULE = Object.freeze({
   manifestNamePolicyVersion: 1,
   activationHeight: null
@@ -2259,79 +3313,9 @@ function createProtocolState() {
     balances: /* @__PURE__ */ new Map()
   };
 }
-function assertUInt(value, max, reason) {
-  if (!Number.isInteger(value) || value < 0 || value > max) throw new ProtocolError(reason);
-}
-function encodeU128(value) {
-  if (value < 0n || value > MAX_U128) throw new ProtocolError("U128_OVERFLOW");
-  return import_buffer3.Buffer.from(value.toString(16).padStart(32, "0"), "hex");
-}
 function decodeU128(buffer, offset) {
   if (offset + 16 > buffer.length) throw new ProtocolError("TRUNCATED_PAYLOAD");
   return BigInt(`0x${buffer.subarray(offset, offset + 16).toString("hex")}`);
-}
-function encodeVarUint(value, max, overflowReason = "U128_OVERFLOW") {
-  if (value < 0n || value > max) throw new ProtocolError(overflowReason);
-  const bytes = [];
-  let remaining = value;
-  do {
-    let byte = Number(remaining & 0x7fn);
-    remaining >>= 7n;
-    if (remaining !== 0n) byte |= 128;
-    bytes.push(byte);
-  } while (remaining !== 0n);
-  return import_buffer3.Buffer.from(bytes);
-}
-function decodeVarUint(buffer, offset, max, overflowReason = "U128_OVERFLOW") {
-  let value = 0n;
-  let shift = 0n;
-  let cursor = offset;
-  for (; ; ) {
-    if (cursor >= buffer.length) throw new ProtocolError("TRUNCATED_PAYLOAD");
-    const byte = buffer[cursor];
-    const low = BigInt(byte & 127);
-    if (shift >= 128n && low !== 0n) throw new ProtocolError(overflowReason);
-    value |= low << shift;
-    cursor += 1;
-    if ((byte & 128) === 0) {
-      if (cursor - offset > 1 && low === 0n) throw new ProtocolError("NON_CANONICAL_INTEGER");
-      if (value > max) throw new ProtocolError(overflowReason);
-      return { value, nextOffset: cursor };
-    }
-    shift += 7n;
-    if (shift > 133n) throw new ProtocolError(overflowReason);
-  }
-}
-function envelope(network, opcode, body) {
-  if (!Object.values(NetworkId).includes(network)) throw new ProtocolError("UNKNOWN_NETWORK");
-  const totalLength = HEADER_LENGTH + body.length;
-  if (totalLength > MAX_PROTOCOL_PAYLOAD_BYTES) throw new ProtocolError("PAYLOAD_TOO_LARGE");
-  const header = import_buffer3.Buffer.alloc(HEADER_LENGTH);
-  MAGIC.copy(header, 0);
-  header.writeUInt8(WIRE_VERSION, 4);
-  header.writeUInt8(network, 5);
-  header.writeUInt8(opcode, 6);
-  header.writeUInt16BE(body.length, 7);
-  return import_buffer3.Buffer.concat([header, body]);
-}
-function parseEnvelopeHeader(payload) {
-  if (payload.length < 4 || !payload.subarray(0, 4).equals(MAGIC)) throw new ProtocolError("NOT_AIBRC");
-  if (payload.length < HEADER_LENGTH) throw new ProtocolError("TRUNCATED_PAYLOAD");
-  if (payload.length > MAX_PROTOCOL_PAYLOAD_BYTES) throw new ProtocolError("PAYLOAD_TOO_LARGE");
-  const version = payload.readUInt8(4);
-  const network = payload.readUInt8(5);
-  const opcode = payload.readUInt8(6);
-  if (network > 3 /* REGTEST */) throw new ProtocolError("UNKNOWN_NETWORK");
-  return {
-    version,
-    network,
-    opcode,
-    declaredBodyLength: payload.readUInt16BE(7),
-    body: payload.subarray(HEADER_LENGTH)
-  };
-}
-function assertBodyLength(parsed) {
-  if (parsed.declaredBodyLength !== parsed.body.length) throw new ProtocolError("LENGTH_MISMATCH");
 }
 function isCanonicalNameByte(byte) {
   return byte >= 48 && byte <= 57 || byte >= 65 && byte <= 90 || byte === 95;
@@ -2399,14 +3383,14 @@ function validateCanonicalNameBytes(bytes, context) {
 function encodeDeploy(input, namePolicy) {
   assertUInt(input.deployAuthInputIndex, 65535, "INVALID_AUTH_INPUT");
   assertUInt(input.ownerOutputIndex, 65535, "INVALID_OWNER_OUTPUT");
-  const name = import_buffer3.Buffer.from(input.name, "utf8");
+  const name = import_buffer9.Buffer.from(input.name, "utf8");
   validateCanonicalNameBytes(name, namePolicy);
   if (input.totalSupply === 0n) throw new ProtocolError("ZERO_SUPPLY");
-  const prefix = import_buffer3.Buffer.alloc(5);
+  const prefix = import_buffer9.Buffer.alloc(5);
   prefix.writeUInt16BE(input.deployAuthInputIndex, 0);
   prefix.writeUInt16BE(input.ownerOutputIndex, 2);
   prefix.writeUInt8(name.length, 4);
-  return envelope(input.network, 1 /* DEPLOY */, import_buffer3.Buffer.concat([prefix, name, encodeU128(input.totalSupply)]));
+  return envelope(input.network, 1 /* DEPLOY */, import_buffer9.Buffer.concat([prefix, name, encodeU128(input.totalSupply)]));
 }
 function decodeDeployStructure(payload) {
   const parsed = parseEnvelopeHeader(payload);
@@ -2418,7 +3402,7 @@ function decodeDeployStructure(payload) {
   if (nameLength < 1 || nameLength > 16) throw new ProtocolError("INVALID_NAME");
   const expectedLength = 5 + nameLength + 16;
   if (parsed.body.length !== expectedLength) throw new ProtocolError("LENGTH_MISMATCH");
-  const canonicalNameBytes = import_buffer3.Buffer.from(parsed.body.subarray(5, 5 + nameLength));
+  const canonicalNameBytes = import_buffer9.Buffer.from(parsed.body.subarray(5, 5 + nameLength));
   return {
     kind: "DEPLOY",
     version: parsed.version,
@@ -2438,7 +3422,7 @@ function decodeDeploy(payload, namePolicy) {
 function encodeAssetLocator(locator) {
   assertUInt(locator.blockHeight, 4294967295, "UNKNOWN_ASSET");
   assertUInt(locator.txIndex, 65535, "UNKNOWN_ASSET");
-  const result = import_buffer3.Buffer.alloc(6);
+  const result = import_buffer9.Buffer.alloc(6);
   result.writeUInt32BE(locator.blockHeight, 0);
   result.writeUInt16BE(locator.txIndex, 4);
   return result;
@@ -2451,13 +3435,13 @@ function encodeTransfer(input) {
   assertUInt(input.authInputIndex, 65535, "INVALID_AUTH_INPUT");
   if (input.allocations.length === 0) throw new ProtocolError("EMPTY_ALLOCATIONS");
   if (input.allocations.length > MAX_ALLOCATIONS) throw new ProtocolError("TOO_MANY_ALLOCATIONS");
-  const prefix = import_buffer3.Buffer.alloc(3);
+  const prefix = import_buffer9.Buffer.alloc(3);
   prefix.writeUInt16BE(input.authInputIndex, 0);
   prefix.writeUInt8(input.allocations.length, 2);
   const allocations = input.allocations.map((allocation) => {
     assertUInt(allocation.receiverOutputIndex, 65535, "RECEIVER_OUTPUT_INDEX_OUT_OF_RANGE");
     if (allocation.amount === 0n) throw new ProtocolError("ZERO_AMOUNT");
-    return import_buffer3.Buffer.concat([
+    return import_buffer9.Buffer.concat([
       encodeVarUint(BigInt(allocation.receiverOutputIndex), 0xffffn, "RECEIVER_OUTPUT_INDEX_OUT_OF_RANGE"),
       encodeVarUint(allocation.amount, MAX_U128)
     ]);
@@ -2465,7 +3449,7 @@ function encodeTransfer(input) {
   return envelope(
     input.network,
     2 /* TRANSFER */,
-    import_buffer3.Buffer.concat([prefix, encodeAssetLocator(input.assetLocator), ...allocations])
+    import_buffer9.Buffer.concat([prefix, encodeAssetLocator(input.assetLocator), ...allocations])
   );
 }
 function decodeTransfer(payload) {
@@ -2526,16 +3510,6 @@ function classifyProtocolPayload(payload, context) {
     return { status: "NO_OP", reason };
   }
 }
-function taggedHash(tag, message) {
-  const tagHash = sha256Bytes(import_buffer3.Buffer.from(tag, "utf8"));
-  return sha256Bytes(tagHash, tagHash, message).toString("hex");
-}
-function normalizedHex(hex, bytes) {
-  if (!/^[0-9a-fA-F]+$/.test(hex) || hex.length % 2 !== 0 || bytes !== void 0 && hex.length !== bytes * 2) {
-    throw new ProtocolError("TRUNCATED_PAYLOAD");
-  }
-  return import_buffer3.Buffer.from(hex, "hex");
-}
 function decodeTxidDisplayBytes(txid) {
   return normalizedHex(txid, 32);
 }
@@ -2547,18 +3521,15 @@ function classifyPayloadProfile(payload) {
   if (payload.length > MAX_PROTOCOL_PAYLOAD_BYTES) throw new ProtocolError("PAYLOAD_TOO_LARGE");
   return payload.length <= COMPAT_PAYLOAD_BYTES ? "COMPATIBILITY" : "EXTENDED";
 }
-function isCanonicalHex(hex) {
-  return /^[0-9a-fA-F]+$/.test(hex) && hex.length % 2 === 0;
-}
 function deriveAssetId(input, namePolicy) {
-  const owner = import_buffer3.Buffer.alloc(2);
+  const owner = import_buffer9.Buffer.alloc(2);
   assertUInt(input.ownerOutputIndex, 65535, "INVALID_OWNER_OUTPUT");
   validateCanonicalNameBytes(input.canonicalNameBytes, namePolicy);
   owner.writeUInt16BE(input.ownerOutputIndex);
   return taggedHash(
     "AIBRC/asset/v1",
-    import_buffer3.Buffer.concat([
-      import_buffer3.Buffer.from([input.network]),
+    import_buffer9.Buffer.concat([
+      import_buffer9.Buffer.from([input.network]),
       decodeTxidDisplayBytes(input.deployTxid),
       owner,
       input.canonicalNameBytes
@@ -2571,12 +3542,9 @@ function deriveAccountKey(scriptPubKeyHex) {
 function locatorKey(locator) {
   return `${locator.blockHeight}:${locator.txIndex}`;
 }
-function balanceKey(assetId, accountKey) {
-  return `${assetId}:${accountKey}`;
-}
 function classifyScriptPubKey(scriptPubKeyHex) {
   if (!isCanonicalHex(scriptPubKeyHex)) return "UNSUPPORTED";
-  const script = import_buffer3.Buffer.from(scriptPubKeyHex, "hex");
+  const script = import_buffer9.Buffer.from(scriptPubKeyHex, "hex");
   if (script.length === 34 && script[0] === 81 && script[1] === 32) return "P2TR";
   if (script.length === 22 && script[0] === 0 && script[1] === 20) return "P2WPKH";
   return "UNSUPPORTED";
@@ -2595,24 +3563,13 @@ function deriveInputSighashType(witnessHex, prevoutScriptHex) {
   if (scriptType === "P2TR") {
     const annexPresent = witnessHex.length >= 2 && witnessHex.at(-1).slice(0, 2).toLowerCase() === "50";
     if (witnessHex.length - Number(annexPresent) !== 1) return UNSUPPORTED_INPUT_SIGHASH;
-    const signature2 = import_buffer3.Buffer.from(witnessHex[0], "hex");
+    const signature2 = import_buffer9.Buffer.from(witnessHex[0], "hex");
     if (signature2.length === 64) return 0;
     if (signature2.length === 65 && signature2[64] !== 0) return signature2[64];
     return UNSUPPORTED_INPUT_SIGHASH;
   }
-  const signature = import_buffer3.Buffer.from(witnessHex[0] ?? "", "hex");
+  const signature = import_buffer9.Buffer.from(witnessHex[0] ?? "", "hex");
   return signature.length >= 2 ? signature[signature.length - 1] : UNSUPPORTED_INPUT_SIGHASH;
-}
-function isOpReturnScript(scriptPubKeyHex) {
-  return isCanonicalHex(scriptPubKeyHex) && import_buffer3.Buffer.from(scriptPubKeyHex, "hex")[0] === 106;
-}
-function validateAuthorization(input) {
-  if (!input) return "INVALID_AUTH_INPUT";
-  const scriptType = classifyScriptPubKey(input.prevoutScriptPubKeyHex);
-  if (scriptType === "UNSUPPORTED") return "UNSUPPORTED_SCRIPT";
-  if (scriptType === "P2TR" && (input.sighashType === 0 || input.sighashType === 1)) return "VALID";
-  if (scriptType === "P2WPKH" && input.sighashType === 1) return "VALID";
-  return "UNSUPPORTED_SIGHASH";
 }
 function instructionHasCanonicalName(instruction, namePolicy) {
   try {
@@ -2695,57 +3652,29 @@ function applyTransfer(instruction, tx, state) {
   if (reason !== "VALID") return { status: "NO_OP", reason };
   const assetId = state.assetIdByLocator.get(locatorKey(instruction.assetLocator));
   const senderAccount = deriveAccountKey(tx.inputs[instruction.authInputIndex].prevoutScriptPubKeyHex);
-  const senderKey = balanceKey(assetId, senderAccount);
-  const total = instruction.allocations.reduce((sum, allocation) => sum + allocation.amount, 0n);
-  const deltas = /* @__PURE__ */ new Map([[senderKey, -total]]);
-  for (const allocation of instruction.allocations) {
-    const account = deriveAccountKey(tx.outputs[allocation.receiverOutputIndex].scriptPubKeyHex);
-    const key = balanceKey(assetId, account);
-    deltas.set(key, (deltas.get(key) ?? 0n) + allocation.amount);
-  }
-  for (const [key, delta] of deltas) {
-    const next = (state.balances.get(key) ?? 0n) + delta;
-    if (next === 0n) state.balances.delete(key);
-    else state.balances.set(key, next);
-  }
+  applyAllocationBalances(state, assetId, senderAccount, instruction.allocations, tx.outputs);
   return { status: "APPLIED", reason: "VALID", assetId };
 }
 function serializeCanonicalState(state) {
-  const compareStrings = (left, right) => left < right ? -1 : left > right ? 1 : 0;
-  const compareCanonicalNames = (left, right) => import_buffer3.Buffer.compare(import_buffer3.Buffer.from(left, "utf8"), import_buffer3.Buffer.from(right, "utf8"));
-  const compareLocators = ([left], [right]) => {
-    const [leftHeight, leftIndex] = left.split(":").map(Number);
-    const [rightHeight, rightIndex] = right.split(":").map(Number);
-    return leftHeight - rightHeight || leftIndex - rightIndex;
-  };
-  const canonical = {
-    assets: [...state.assetsById.values()].sort((left, right) => compareStrings(left.assetId, right.assetId)).map((asset) => ({
-      assetId: asset.assetId,
-      name: asset.name,
-      network: asset.network,
-      totalSupply: asset.totalSupply.toString(),
-      deployTxid: asset.deployTxid,
-      ownerOutputIndex: asset.ownerOutputIndex,
-      locator: [asset.locator.blockHeight, asset.locator.txIndex]
-    })),
-    names: [...state.assetIdByName.entries()].sort(([left], [right]) => compareCanonicalNames(left, right)),
-    locators: [...state.assetIdByLocator.entries()].sort(compareLocators),
-    balances: [...state.balances.entries()].filter(([, balance]) => balance > 0n).sort(([left], [right]) => compareStrings(left, right)).map(([key, balance]) => [key, balance.toString()])
-  };
-  return import_buffer3.Buffer.from(JSON.stringify(canonical), "utf8");
+  return import_buffer9.Buffer.from(JSON.stringify(canonicalStateFields(state)), "utf8");
 }
 function deriveStateHash(state) {
   return sha256Bytes(serializeCanonicalState(state)).toString("hex");
 }
-var export_Buffer = import_buffer4.Buffer;
+var export_Buffer = import_buffer10.Buffer;
 export {
+  AGENT_KEY_WIRE_VERSION,
+  AgentKeyEvidenceError,
+  AgentKeyProtocol,
   export_Buffer as Buffer,
   COMPAT_PAYLOAD_BYTES,
+  DELIVERY_VERSION,
   HEADER_LENGTH,
   INPUT_AUTHORIZATION_RULE_ID,
   MAGIC,
   MAX_AIBRC_PAYLOAD_BYTES,
   MAX_ALLOCATIONS,
+  MAX_DELIVERY_INPUTS,
   MAX_PROTOCOL_PAYLOAD_BYTES,
   MAX_U128,
   NAME_POLICY_V1_SCHEDULE,
@@ -2757,21 +3686,35 @@ export {
   activeNamePolicyVersion,
   applyDeploy,
   applyTransfer,
+  assertDeliveryRow,
+  assertNoAgentKeyOutputs,
   classifyExtractedAibrcTransaction,
   classifyPayloadProfile,
   classifyProtocolPayload,
   classifyScriptPubKey,
   createProtocolState,
+  decodeAgentKeyInstruction,
   decodeAssetLocator,
+  decodeDelivery,
   decodeDeploy,
   decodeDeployStructure,
   decodeTransfer,
   decodeTxidDisplayBytes,
+  deliveryActive,
+  deliveryKey,
+  deliveryStateChunks,
+  deliveryStateHash,
   deriveAccountKey,
   deriveAssetId,
+  deriveGrantContext,
+  deriveGrantId,
+  deriveGroupRevision,
   deriveInputSighashType,
+  deriveOwnerEpoch,
   deriveStateHash,
+  encodeAgentKeyInstruction,
   encodeAssetLocator,
+  encodeDelivery,
   encodeDeploy,
   encodeTransfer,
   encodeTxidDisplayBytes,
@@ -2779,7 +3722,10 @@ export {
   extractAibrcPayloadsFromOutputs,
   isCanonicalNameByte,
   namePolicyContextForBlock,
+  serializeAgentKeyState,
   serializeCanonicalState,
+  settleDeliveries,
+  validateAuthorization,
   validateCanonicalNameBytes,
   validateDeploy,
   validateTransfer

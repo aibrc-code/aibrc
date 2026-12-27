@@ -4,7 +4,7 @@ import type {
   AssetContract,
   BalanceContract,
   IndexerStatusContract,
-  TransferContract,
+  TransferContract, DeliveryCreationContract,
   TransferPageContract,
   TransferQuery,
   AssetMaturityContract, AssetMaturityQuery, BlockCoverageContract, BlockOutcomeContract,
@@ -19,6 +19,7 @@ const compareStrings = (left: string, right: string): number => left < right ? -
 /** Only verified replica storage supplies this capability; no history fallback. */
 export interface ExactQueryStoragePort {
   readTransferPage?(query:TransferQuery):TransferPageContract;
+  readDeliveryCreation?(txid: string): DeliveryCreationContract | null;
   readTransferByTxid(txid: string): IndexerConsensusState["transferRecords"][number] | null;
   readBalanceByAssetAccount(assetId: string, accountKey: string): bigint;
   readCanonicalBlockHash(height: number): string | null;
@@ -35,12 +36,13 @@ export interface ExactQueryStoragePort {
 
 export const MAX_PERSISTENT_QUERY_HEIGHTS = 1_000;
 export const MAX_PERSISTENT_QUERY_ITEMS = 100;
+export const MAX_PERSISTENT_QUERY_CURSOR_LENGTH = 1_024;
 const HEX_32 = /^[0-9a-f]{64}$/;
 
 /** Validation errors are safe to distinguish from storage availability failures. */
 export class PersistentQueryInputError extends Error {}
 
-/** Inventory reads require a concrete deployment identity; maturity's optional policy is unchanged. */
+/** Scoped reads require a concrete deployment identity; maturity's optional policy is unchanged. */
 export function hasCanonicalDeploymentPin(input: Readonly<{ locator?: unknown; deployTxidDisplayBytes?: unknown }>): boolean {
   const locator = input.locator;
   if (locator === undefined && input.deployTxidDisplayBytes === undefined) return false;
@@ -70,7 +72,7 @@ function interval(query: HeightIntervalQuery, tip: number): number {
 function continuation(cursor: string | undefined, identity: unknown, dimensions: number): readonly number[] | null {
   if (!cursor) return null;
   try {
-    if (cursor.length > 1_024 || !/^[A-Za-z0-9_-]+$/.test(cursor)) throw new Error();
+    if (cursor.length > MAX_PERSISTENT_QUERY_CURSOR_LENGTH || !/^[A-Za-z0-9_-]+$/.test(cursor)) throw new Error();
     const decoded = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")) as { identity: unknown; after: unknown };
     if (JSON.stringify(decoded.identity) !== JSON.stringify(identity)
       || !Array.isArray(decoded.after) || decoded.after.length !== dimensions
@@ -112,7 +114,8 @@ function assetContract(asset: IndexerConsensusState["indexedAssets"] extends Rea
 
 function transferContract(record: IndexerConsensusState["transferRecords"][number]): TransferContract {
   return {
-    ...record,
+    txidDisplayBytes: record.txidDisplayBytes, blockHeight: record.blockHeight, txIndex: record.txIndex,
+    assetId: record.assetId, senderAccount: record.senderAccount,
     allocations: record.allocations.map((allocation) => ({
       receiverAccount: allocation.receiverAccount,
       amount: allocation.amount.toString(),
@@ -193,10 +196,10 @@ export class IndexerQueryService {
     return { assetId, accountKey, balance: balance.toString() };
   }
 
-  getTransferByTxid(txid: string): TransferContract | null {
+  getTransferByTxid(txid: string): TransferContract | DeliveryCreationContract | null {
     if (!this.exactStorage) throw new Error("QUERY_EXACT_TRANSFER_PORT_REQUIRED");
     const transfer = this.exactStorage.readTransferByTxid(txid);
-    return transfer ? transferContract(transfer) : null;
+    return transfer ? transferContract(transfer) : this.exactStorage.readDeliveryCreation?.(txid) ?? null;
   }
 
   getCanonicalBlockHash(height: number): string | null {

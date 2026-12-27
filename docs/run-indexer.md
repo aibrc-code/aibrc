@@ -161,8 +161,21 @@ without positive balances has `result: []`. Always inspect the context: results
 from a stopped or non-ready index are checkpoint facts, not current-state claims.
 Failed reads exit nonzero and do not pretend to be zero.
 Amounts are decimal strings in raw units, with 8 protocol display decimals.
-`get-transfer` returns applied transfers only: `null` means this local view has
+`get-transfer` returns applied transfers and successful CREATE allocations: `null` means this local view has
 no applied record, not that Bitcoin rejected, canceled or never saw the txid.
+
+For a successful CREATE, `result` contains `txidDisplayBytes`, `blockHeight`,
+`txIndex`, `assetId`, `status` (`APPLIED`), the original output index
+`deliveryVout` and one entry in `allocations` with `receiverAccount` and
+`amount`. Spending that output leaves this original record available.
+MOVE and ordinary returns do not create such records. CREATE is excluded from
+`incoming`. Ordinary transfer responses keep their original fields.
+
+With an [activation record](../README.md#activation-context), the
+`context.runtimeIdentity` of both `get-transfer` and `state-at` includes
+`deliveryActivationHeight` (k9), `agentKey.activationHeight` (k1), and the
+same record digest in `activationRecordSha256` and `agentKey.protocolManifestSha256`.
+Compare these values and the canonical tip across reads before using an allocation.
 
 ### Scan a recipient and compare checkpoints
 

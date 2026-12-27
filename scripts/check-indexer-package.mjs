@@ -24,7 +24,7 @@ try {
   const installed = join(consumer, 'node_modules/@aibrc/indexer/dist');
   assert.equal(readFileSync(join(installed, 'release.json'), 'utf8'), readFileSync(join(root, 'config/release.json'), 'utf8'));
   const sdk = join(consumer, 'node_modules/@aibrc/protocol/dist');
-  const result = spawnSync(process.execPath, ['--test', join(root, 'packages/indexer/test/indexer.test.mjs')], {
+  const result = spawnSync(process.execPath, ['--test', '--test-concurrency=1', join(root, 'packages/indexer/test/indexer.test.mjs'), join(root, 'packages/indexer/test/activation.test.mjs')], {
     cwd: consumer, stdio: 'inherit', timeout: 120_000,
     env: { ...process.env, INDEXER_TEST_MODULE: pathToFileURL(join(installed, 'index.js')).href,
       INDEXER_TEST_CLI: join(installed, 'cli.js'), INDEXER_TEST_SDK: pathToFileURL(join(sdk, 'index.js')).href,

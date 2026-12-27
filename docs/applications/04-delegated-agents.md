@@ -55,14 +55,14 @@ The stages of authority are:
 | --- | --- | --- |
 | Current tools and user approval | Public API/MCP reads and [local R1 calculations](../../reference/r1/README.md); the user signs the action in an application or wallet | Explain a purchase, trade or LP adjustment and prepare it for review |
 | Future application authorization | An application-defined mandate checked at execution, using an Agent's working credential | Repeat specified actions within the application's budget and other agreed limits |
-| Proposed Agent Key | A native grant for one AIBRC asset, a cumulative allowance, valid heights and confirmed revocation; the Agent signs with its own key | Transfer the specified asset under conditions shared protocol implementations can check |
+| Agent Key authorization · Live | A native grant for one AIBRC asset, a cumulative allowance, valid heights and confirmed revocation; the Agent signs with its own key | Transfer the specified asset under conditions shared protocol implementations can check |
 
 R1 is the first-generation Smart Covenant rule template. It gives the assistant a public fee calculation
 to reuse. R2 and R3 are possible later versions, each requiring its own published rules and reference
 identity for new assets that select it. Existing assets keep their selected rules. The
 [Smart Covenant chapter](../04-smart-covenant.md) explains the version path and its 15 future-topic directions.
 
-[AIP-0001](../../proposals/AIP-0001-delegation-v1.md) develops the native Agent Key proposal. Its scoped
+[AIP-0001](../../proposals/AIP-0001-delegation-v1.md) defines native Agent Key authorization on mainnet. Its scoped
 authority draws on the wallet-execution permission model discussed in
 [ERC-7715](https://eips.ethereum.org/EIPS/eip-7715), adapted to AIBRC asset rules and Bitcoin block heights.
 
@@ -75,7 +75,7 @@ Owner defines the asset, total allowance and valid heights
   → confirmed execution reduces the balance and allowance
 ```
 
-### Agent Key example · AIP-0001 proposal
+### Agent Key example · AIP-0001 on mainnet
 
 | Permission | Example |
 | --- | --- |
@@ -91,7 +91,7 @@ Keep permission checks at the actual execution boundary. An application mandate 
 scope, balance and budget checks, expiry, revocation and durable operation identities. When a payment result
 is unknown, look up the original operation before deciding whether another payment is needed.
 
-Native Agent Key's first proposal covers one asset and a total lifetime allowance. Each grant has a unique
+Agent Key authorization covers one asset and a total lifetime allowance. Each grant has a unique
 identity and an owner permission-generation context; confirmed canonical state determines revocation.
 The allowance is a spending limit rather than reserved funds, so a valid remaining grant can also apply
 to later deposits. Periodic budgets, recipient or price restrictions, and a requirement to return sale

@@ -14,7 +14,7 @@ const usage = `aibrc-indexer <command> --config <file> [arguments]
   get-name <name>           Find an asset by its exact protocol name
   get-asset <asset-id>      Find an asset by its 64-character ID
   balances <account-key>   List positive balances for a script-derived account
-  get-transfer <txid>       Read an applied transfer by exact transaction ID
+  get-transfer <txid>       Read a transfer or CREATE by exact transaction ID
   incoming <asset-id> <account-key> <from-height> <to-height>
     [--limit <n>] [--cursor <cursor>] [--after <height>:<block-hash>:<tx-index>:<allocation-index>]
                             List applied allocations for a recipient

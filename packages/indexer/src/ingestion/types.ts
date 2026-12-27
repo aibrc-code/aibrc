@@ -12,6 +12,8 @@ export interface RawBitcoinBlockInput {
 }
 
 export interface RawBitcoinTransactionInput {
+  /** Local decoding option. Never request unmarked prevouts over RPC. */
+  readonly includeDeliveryPoints?: boolean;
   readonly rawTransactionHex: string;
   readonly txIndex: number;
   readonly resolvedPrevouts?: readonly ResolvedPrevout[];
@@ -36,6 +38,7 @@ export interface SignetIngestionConfig {
 export type IndexerIngestionNetwork = "signet" | "mainnet" | "regtest";
 
 export interface NetworkBoundIngestionConfig {
+  readonly deliveryActivationHeight?: number;
   readonly network: IndexerIngestionNetwork;
   readonly enabled: boolean;
 }

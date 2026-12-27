@@ -106,17 +106,17 @@ individual records; the present state hash covers the complete canonical state.
 
 ## Build from the core, extend through open proposals
 
-The current operations are Deploy and Transfer. They provide fixed-supply issuance and transfers from an
+Wire version 1 supports Deploy and Transfer. They provide fixed-supply issuance and transfers from an
 authorized script account to one or more recipients. The public package supplies the codec, deterministic
 validation and state functions, test vectors and implementation guidance. The
 [standalone reference indexer](run-indexer.md) packages read-only chain access, recoverable SQLite storage
 and local queries for people and AI operators who want to run their own ledger.
 
-The next building blocks are organized as [AIPs](../proposals/README.md): specified [Agent Key (AIP-0001)](../proposals/AIP-0001-delegation-v1.md), proposed multi-asset transfers,
+The [AIP directory](../proposals/README.md) separates active [delivery outputs](../proposals/AIP-0009-delivery-output.md) and [Agent Key (AIP-0001)](../proposals/AIP-0001-delegation-v1.md) from proposed multi-asset transfers,
 height locks, bindings, attestations, checkpoints and conditional settlement. New behavior becomes a rule
 through specification, examples, implementation and an explicit activation context.
 
 An Agent can begin by reading balances, calculating a rule result and preparing an operation for its user.
 A wallet supplies the authorization experience; an independent indexer supplies reproducible state.
-Specified Agent Key and proposed settlement rules develop that foundation toward budgeted service payments and
+Agent Key and proposed settlement rules develop that foundation toward budgeted service payments and
 Agents purchasing work from other Agents.

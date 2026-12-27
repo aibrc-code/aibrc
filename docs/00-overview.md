@@ -13,7 +13,7 @@ user. R1 is the first fixed rule template; executors apply its public calculatio
 
 Its wider goal is common standards for assets, accounts and Agent applications across the Bitcoin ecosystem.
 Shared interfaces let tools and applications build on one another while each protocol keeps its native
-rules. Smart Covenant and proposed Agent Key extend that direction toward programmable relationships and
+rules. Smart Covenant and Agent Key extend that direction toward programmable relationships and
 scoped authority. Bitcoin L1 supplies the transactions and canonical history that independent indexers use
 to reproduce the asset state.
 
@@ -84,12 +84,12 @@ Begin with a concrete task: prepare a data purchase, explain the cost of a trade
 distribution. Public interfaces supply information, the [R1 calculator](../reference/r1/README.md) supplies
 repeatable fee calculations, and the user reviews the operation through an application or wallet.
 
-AIBRC's current authorization model identifies which Bitcoin input authorizes an asset operation. Proposed
+AIBRC's current authorization model identifies which Bitcoin input authorizes an asset operation. The active
 [Agent Key](04-smart-covenant.md#agent-key-give-an-agent-a-clear-mandate) extends
 that foundation to a grant: authorize an Agent or another script account for a specified asset, total
 allowance and block-height interval. The owner keeps the owner key; the delegate operates with its own key.
 
-The proposal draws on the wallet-execution permissions discussed in
+The authorization model draws on the wallet-execution permissions discussed in
 [ERC-7715](https://eips.ethereum.org/EIPS/eip-7715), with AIBRC's own asset, allowance and Bitcoin-height rules.
 Separate working authority lets an Agent coordinate tasks without receiving the owner's private key.
 [Smart-account modules](https://docs.safe.global/advanced/smart-account-modules) provide another example of
@@ -117,7 +117,7 @@ concrete starting point; future R2, R3 and other templates can define new rules 
 The [version and direction map](04-smart-covenant.md#built-to-evolve-r1-r2-and-beyond) links those topics to
 the relevant proposals and application guides.
 
-**Rule sketch · proposal:** `grantId + owner permission generation + asset + allowance + height bounds`.
+**Agent Key authorization · live** `grantId + owner permission generation + asset + allowance + height bounds`.
 
 ## People: one account, several native assets
 
@@ -143,8 +143,8 @@ This gives Bitcoin assets the balance-oriented interaction familiar from account
 still uses UTXOs for transaction funding and network fees. External BRC-20 and Runes balances retain their
 native models and can be presented alongside AIBRC through common interfaces.
 
-Current Transfer can allocate one asset to up to 25 entries within the payload limit. Proposed multi-asset
-operations, locks and delegation extend the workflow toward richer asset interactions. A wallet could explain
+Current Transfer can allocate one asset to up to 25 entries within the payload limit. Agent Key authorization and proposed multi-asset
+operations and locks extend the workflow toward richer asset interactions. A wallet could explain
 “send 2,000 to B and 3,000 to C,” prepare the exact transaction and verify its result after confirmation.
 
 Supported mainnet scripts are **P2TR/Taproot** (`bc1p…`) and **P2WPKH/single-key Native SegWit** (`bc1q…`).
@@ -159,7 +159,7 @@ Actual script bytes determine support; some `bc1q…` addresses represent other 
 supplies capital or how the next round of work is funded.
 
 Current assets and transfers provide a common economic base. Smart Covenant application rules, followed by
-proposed grants, locks, receipts and conditions, create paths toward familiar Web3 businesses on Bitcoin.
+active grants and proposed locks, receipts and conditions, create paths toward familiar Web3 businesses on Bitcoin.
 The opportunity is to connect participants with actual roles and revenue.
 
 | Business | A practical Bitcoin-oriented scenario | Who pays and who earns | Development path |
@@ -244,7 +244,7 @@ Witnessing, not consensus.
 | **Shared application language** | Lets wallets, markets and Agents build reusable interactions |
 | **Smart Covenant** | Connects identified rules, parameters, authority and the executor responsible for applying them |
 | **Shared-root issuance** | Preserves a verifiable common origin across different issuance standards |
-| **Agent Key** | Proposes a limited operating mandate without sharing the owner key |
+| **Agent Key** | Authorizes limited transfers without sharing the owner key |
 | **Open verification** | Gives every result a path back to public rules, data and reproducible calculation |
 | **Bitcoin–Agent double helix** | Connects open money and verifiable history with useful services and sustainable operating demand |
 

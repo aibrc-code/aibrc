@@ -20,7 +20,7 @@ delegation, locks and statements; adopted building blocks can support new applic
 
 <a id="seven-proposals-one-shared-foundation"></a>
 
-## Eight proposals, one shared foundation
+## Ten AIPs, one shared foundation
 
 | Proposal | New building block | What builders could create |
 | --- | --- | --- |
@@ -32,14 +32,16 @@ delegation, locks and statements; adopted building blocks can support new applic
 | [AIP-0006 · Checkpoint](../proposals/AIP-0006-checkpoint.md) | Statements identifying a block, rules and state commitment | Contextual indexer comparison and checkpoint exchange |
 | [AIP-0007 · Conditional settlement](../proposals/AIP-0007-conditional.md) | Asset transitions gated by defined evidence | Evidence-linked payment and conditional exchange designs |
 | [AIP-0008 · Verification reward](../proposals/AIP-0008-verification-reward.md) | Rule-defined payouts for recomputing a committed record set | Owner-funded pools that reward independent verification |
+| [AIP-0009 · Delivery outputs](../proposals/AIP-0009-delivery-output.md) | CREATE and MOVE | AIBRC units assigned to specific Bitcoin outputs |
+| [AIP-0010 · Indexer execution](../proposals/AIP-0010-indexer-execution.md) | Published programs that every indexer executes | Locks, schedules and reward pools written as programs |
 
-These are **Proposed** capabilities. Their identifiers organize a common design process; the current wire
-instructions remain Deploy and Transfer. Exact formats, state effects and activation belong to each proposal
-and its eventual versioned specification.
+Agent Key authorization (AIP-0001) and delivery outputs (AIP-0009) are active on Bitcoin mainnet. See the [mainnet activation record](../README.md#activation-context).
+
+AIP-0002 through AIP-0008 and AIP-0010 remain **Proposed**.
 
 ## From an owner key to a useful mandate
 
-Agent Key could let people authorize a task without handing an AI their owner key. The first proposal scopes
+Agent Key lets people authorize a task while keeping the owner key in their wallet. The protocol scopes
 a grant by asset, total allowance and block heights. A controlled signing component and the protocol's
 interpreter enforce the mandate, while the model handles planning and interaction.
 
@@ -59,7 +61,7 @@ Read and understand
 Applications can also offer read-only MCP interfaces. Market-data tools such as `list_markets`, `get_market`
 and `get_recent_trades` are application examples that expose public data with source time and status.
 They are not protocol requirements or dependencies of the [standalone indexer](run-indexer.md).
-Protocol-level Agent Key is the separate proposed step toward bounded asset operations; its
+Protocol-level Agent Key authorizes bounded asset operations. Its
 [scope and ERC-7715 design reference](04-smart-covenant.md#agent-key-give-an-agent-a-clear-mandate)
 are explained in the Smart Covenant chapter.
 

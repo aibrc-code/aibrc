@@ -1,4 +1,5 @@
 import type { BlockReference, BlockSource, IndexerBlock } from "../core/index.js";
+import { deliveryActive } from "@aibrc/protocol";
 import { parseRawBitcoinBlock } from "./raw-block.js";
 import type { NetworkBoundBlockProvider, NetworkBoundIngestionConfig, RawBitcoinBlockInput, SignetBlockProvider, SignetIngestionConfig } from "./types.js";
 
@@ -82,7 +83,7 @@ export class NetworkBoundBlockSource implements BlockSource {
       return null;
     }
     if (raw.height !== height) throw new Error("INDEXER_PROVIDER_HEIGHT_MISMATCH");
-    const block = parseRawBitcoinBlock(raw);
+    const block = parseRawBitcoinBlock(raw, deliveryActive(height, this.config.deliveryActivationHeight));
     const tipAtHeight = await this.provider.getTip();
     if (tipAtHeight?.height === height && tipAtHeight.hash.toLowerCase() !== block.hash) {
       // Same height, different hash. Either the canonical chain swapped forks while we

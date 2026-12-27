@@ -1,3 +1,4 @@
+import { IndexerInputUnavailableError } from "../core/types.js";
 import { createHash } from "node:crypto";
 import type { BlockTransaction, IndexerBlock } from "../core/index.js";
 import { decodeBitcoinTransaction } from "@aibrc/protocol/decoder";
@@ -84,14 +85,14 @@ function merkleRoot(txids: readonly string[]): Buffer {
   return level[0]!;
 }
 
-export function parseRawBitcoinBlock(input: RawBitcoinBlockInput): IndexerBlock {
+export function parseRawBitcoinBlock(input: RawBitcoinBlockInput, includeDeliveryPoints = false): IndexerBlock {
   if (!Number.isSafeInteger(input.height) || input.height < 0) throw new Error("INVALID_BLOCK_HEIGHT");
   const decodedBlock = decodeRawBitcoinBlock(input.height, input.rawBlockHex);
   const transactions: IndexerBlock["transactions"][number][] = decodedBlock.rawTransactionsHex.map((rawHex, txIndex) => {
     const decoded = decodeBitcoinTransaction(rawHex, SIGNET_DECODER_CONTEXT);
     const key = decoded.txidDisplayBytes.toLowerCase();
     const resolved = input.resolvedPrevoutsByTxid?.[key] ?? [];
-    return adaptRawBitcoinTransaction({ rawTransactionHex: rawHex, txIndex, resolvedPrevouts: resolved });
+    return adaptRawBitcoinTransaction({ rawTransactionHex: rawHex, txIndex, resolvedPrevouts: resolved, includeDeliveryPoints });
   });
   return {
     height: input.height,
@@ -140,7 +141,7 @@ export function adaptRawBitcoinTransaction(input: RawBitcoinTransactionInput): B
   const key = decoded.txidDisplayBytes.toLowerCase();
   const resolved = input.resolvedPrevouts ?? [];
   if (extraction.payloads.length > 0 && resolved.length !== decoded.inputs.length) {
-    throw new Error(`AIBRC transaction ${key} lacks complete prevout context.`);
+    throw new IndexerInputUnavailableError(`AIBRC transaction ${key} lacks complete prevout context.`);
   }
   const inputs = resolved.map((prevout, index) => {
     const input = decoded.inputs[index];
@@ -152,7 +153,7 @@ export function adaptRawBitcoinTransaction(input: RawBitcoinTransactionInput): B
       return { prevoutScriptPubKeyHex: "", sighashType: UNSUPPORTED_INPUT_SIGHASH };
     }
     if (typeof prevout.prevoutScriptPubKeyHex !== "string" || !/^(?:[0-9a-fA-F]{2})*$/.test(prevout.prevoutScriptPubKeyHex)) {
-      throw new Error("RAW_PREVOUT_SCRIPT_REQUIRED");
+      throw new IndexerInputUnavailableError("RAW_PREVOUT_SCRIPT_REQUIRED");
     }
     // Captured sighash metadata is not authoritative. Re-derive from the original
     // witness for replay just as the live provider does for freshly fetched blocks.
@@ -168,6 +169,15 @@ export function adaptRawBitcoinTransaction(input: RawBitcoinTransactionInput): B
       inputAuthorizationRuleId: INPUT_AUTHORIZATION_RULE_ID,
       txIndex: input.txIndex,
       txidDisplayBytes: key,
+      ...(input.includeDeliveryPoints ? {
+        deliveryPoints: decoded.inputs.map((vin,index) => {
+          if (vin.txidDisplayBytes !== "0".repeat(64) || vin.vout !== 0xffffffff) {
+            return { txidDisplayBytes:vin.txidDisplayBytes.toLowerCase(), vout:vin.vout };
+          }
+          if (index !== 0 || decoded.inputs.length !== 1) throw new Error("RAW_COINBASE_INPUT_POSITION_INVALID");
+          return null;
+        }),
+      } : {}),
       payloadSource: { kind: "CANONICAL_OUTPUT_EXTRACTION" },
       bitcoinTransactionContext: {
         inputs,

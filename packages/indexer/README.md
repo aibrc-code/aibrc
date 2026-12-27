@@ -75,6 +75,14 @@ byte into `dist/release.json`. A null `genesisHeight` returns
 `MAINNET_GENESIS_NOT_SELECTED`; it never chooses a test height. Rebuild after
 the official release context changes. Mainnet cannot use `testContext`.
 
+A release with an [activation record](../../README.md#activation-context) also
+bundles the exact bytes of `config/aibrc-activation.json`. The build pins its
+published SHA-256 and the independent base digest in `config/protocol-manifest.sha256`.
+At startup the indexer checks the record bytes, network, base and both rule
+digests. A release without a record uses the original rules. Never remove a
+record to bypass a failed check. An older database can continue from a verified
+checkpoint before both activations. Otherwise replay in a fresh database.
+
 Signet and Regtest use an explicit `testContext` in the local configuration.
 Network, height, name policy and authorization-rule identity are pinned to the
 database. An incompatible context requires a separate index, not relabeling an

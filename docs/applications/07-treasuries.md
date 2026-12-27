@@ -6,7 +6,7 @@ A community treasury is more than a balance. It connects a shared purpose with b
 and the work paid for. Members should be able to follow that relationship from an approved decision to an
 actual transfer and its receipt.
 
-AIBRC's common asset accounts provide the base. Agent Key, locks and attestations offer proposed building
+AIBRC's common asset accounts provide the base. Agent Key authorization and proposed locks and attestations offer building
 blocks for a treasury with bounded operators and an inspectable operating history.
 
 ## Why it matters
@@ -51,7 +51,7 @@ Governance software, accounting tools and professional review can charge for ser
 
 ## How AIBRC fits
 
-Current balances provide an inspectable asset base. [AIP-0001](../../proposals/AIP-0001-delegation-v1.md) proposes a total spending allowance, [AIP-0003](../../proposals/AIP-0003-lock.md) explores unavailable or reserved amounts, and [AIP-0005](../../proposals/AIP-0005-attest.md) explores receipts. These building blocks have different jobs.
+Current balances provide an inspectable asset base. [AIP-0001](../../proposals/AIP-0001-delegation-v1.md) defines a total spending limit, [AIP-0003](../../proposals/AIP-0003-lock.md) explores unavailable or reserved amounts, and [AIP-0005](../../proposals/AIP-0005-attest.md) explores receipts. These building blocks have different jobs.
 
 A grant defines an operator's permission while ownership remains with the treasury. A separately specified
 lock determines which amounts remain spendable. A receipt attributes a statement to its issuer, with

@@ -1,7 +1,7 @@
 import { CanonicalChainCursor } from "./canonical-chain-cursor.js";
 import { assertRollbackRetentionDepth, deriveRollbackRetentionWindow } from "./rollback-retention.js";
 import {
-  IndexerError,
+  IndexerError, IndexerInputUnavailableError,
   type BlockReference,
   type BlockTransferDelta,
   type BlockSource,
@@ -183,7 +183,8 @@ export class IndexerCore {
       if (this.currentStatus !== "NEEDS_UPGRADE") {
         let notificationError: unknown;
         try {
-          const classification = this.options.classifySyncError?.(primaryError) ?? "CONSENSUS_STATE_ERROR";
+          const classification = primaryError instanceof IndexerInputUnavailableError ? "TRANSIENT_SYNC_ERROR"
+            : this.options.classifySyncError?.(primaryError) ?? "CONSENSUS_STATE_ERROR";
           this.haltReason = classification === "CONSENSUS_STATE_ERROR" && primaryError instanceof IndexerError
             ? primaryError.code
             : null;

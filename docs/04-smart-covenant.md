@@ -14,7 +14,7 @@ applications can reuse and Agents can calculate locally.
 | --- | --- |
 | **Current foundation** | Native Deploy and Transfer, reproducible asset state and R1's public fee, destination and buyback-plan calculations |
 | **How it executes** | An executor applies R1's public calculation to each trade, in its own ledger (Instant Swap) or in a wallet-signed Bitcoin transaction (Block Swap), and leaves records anyone can recompute |
-| **Extension path** | Scoped application authorization, specified native Agent Key and further rule templates, supported by the proposals and research below |
+| **Extension path** | Scoped application authorization, native Agent Key authorization and further rule templates, supported by the proposals and research below |
 
 ## From an intention to an explicit rule
 
@@ -123,7 +123,7 @@ the final column combines AIBRC and R1 with an executor.
 | Manage assets and payments | Track asset-carrying UTXOs and output-allocation rules | Work with the contract or module's asset state and interfaces | Use account balances, asset, amount and recipient; reduce tracking of specific token carriers |
 | Use economic rules | Applications define service and trading policies around the asset rules | Express policies through contract interfaces and VM execution | Reuse R1 locally for fees, fee destinations and buyback plans; calculate applicable amounts before acting |
 | Interact continuously | Native writes use Bitcoin transactions | Native contract writes use Bitcoin transactions and indexed execution | Native Transfer uses Bitcoin; an executor adds Instant Swap without a chain transaction per fill, alongside wallet-signed Block Swap |
-| Extend operating authority | Wallet and application policies organize delegated actions | The chosen contract design defines permissions | Start with user-reviewed actions, develop scoped application mandates, then the specified native Agent Key |
+| Extend operating authority | Wallet and application policies organize delegated actions | The chosen contract design defines permissions | Start with user-reviewed actions, develop scoped application mandates, then the native Agent Key authorization |
 
 Runes and ARC-20 provide defined asset rules; BRC2.0 and Alkanes offer broader contract execution.
 AIBRC focuses on common asset interfaces and reusable rules that applications can turn into useful Agent
@@ -165,7 +165,7 @@ gives builders a visible starting point for the next generation of applications.
 [Bridges](05-cross-protocol.md) ·
 [Oracles](applications/03-payments.md)
 
-The [proposal index](../proposals/README.md) collects the eight AIPs. The
+The [proposal index](../proposals/README.md) collects the ten AIPs. The
 [extensions chapter](08-extensions.md) connects those proposals with current components and research.
 
 ## Agent Key: give an Agent a clear mandate
@@ -179,7 +179,7 @@ asset, a cumulative allowance and a valid block range; the Agent acts with its o
 ```text
 Read and prepare -> user reviews and signs
   -> scoped application mandate
-  -> specified native Agent Key and defined settlement conditions
+  -> native Agent Key authorization and defined settlement conditions
 ```
 
 A community could give an operator a limited service budget while retaining its main key. Independent

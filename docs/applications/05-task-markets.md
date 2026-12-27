@@ -56,7 +56,8 @@ again, with costs and income that participants can understand.
 | --- | --- |
 | Current tools and user approval | Read public inputs, calculate applicable R1 fees locally, and prepare payments for the user to sign; current [Transfer](../03-instructions.md) supplies single-asset settlement |
 | Application products to build | Task formats, invoices, delivery records, acceptance processes and paid services; future application authorization can support recurring work under an explicit mandate |
-| Proposed protocol extensions | Agent Key for bounded asset transfers, attestations for typed statements, locks for reserved budgets and conditional settlement for specified delivery evidence |
+| Live authorization | Agent Key for bounded AIBRC asset transfers |
+| Proposed protocol extensions | Attestations for typed statements, locks for reserved budgets and conditional settlement for specified delivery evidence |
 
 The application's invoice and receipt can identify the task, accepted result, payment transaction,
 quantities and recipients. Large deliverables stay in a content system, with records that participants can
@@ -65,7 +66,7 @@ retrieve and inspect.
 [AIP-0005](../../proposals/AIP-0005-attest.md) develops typed statements and receipts.
 [AIP-0003](../../proposals/AIP-0003-lock.md) explores reserving a budget, while
 [AIP-0007](../../proposals/AIP-0007-conditional.md) explores release against specified evidence.
-[Agent Key](04-delegated-agents.md) proposes transfers using the Agent's own working key under an
+[Agent Key](04-delegated-agents.md) supports transfers using the Agent's own working key under an
 owner-approved asset, total allowance, height interval and confirmed-revocation rules.
 
 R1 is the first-generation Smart Covenant rule template for fees, fee destinations and buyback plans.

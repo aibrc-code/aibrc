@@ -1,11 +1,14 @@
 import { createHash } from 'node:crypto';
-import { readFileSync, realpathSync } from 'node:fs';
+import { readFileSync, realpathSync, lstatSync } from 'node:fs';
 import { isIP } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { INPUT_AUTHORIZATION_RULE_ID, NetworkId, type NamePolicySchedule } from '@aibrc/protocol';
 import type { IndexerBitcoinNetwork } from './rpc/types.js';
 
+import { readSchedule, type RuleSchedule } from './activation.js';
+
+declare const __AIBRC_MAINNET_PINS__: { base: string; digest: string } | null;
 const NETWORKS = { mainnet: NetworkId.MAINNET, signet: NetworkId.SIGNET, regtest: NetworkId.REGTEST };
 export const DEFAULT_HTTP_LISTEN = { host: '127.0.0.1', port: 8787 } as const;
 export interface ReferenceConfig {
@@ -22,6 +25,8 @@ export interface RuntimeContext {
   genesisHeight: number;
   namePolicy: NamePolicySchedule;
   identity: string;
+  legacyIdentity: string;
+  schedule?: RuleSchedule;
   configPath: string;
   releasePath: string | null;
   fingerprint: string;
@@ -72,6 +77,7 @@ export function loadContext(configFile: string): RuntimeContext {
     if (typeof host !== 'string' || !isIP(host)) throw new Error('INVALID_HTTP_HOST');
     config.http = { host, port: integer(http.port ?? DEFAULT_HTTP_LISTEN.port, 0, 65_535) };
   }
+  let schedule: RuleSchedule | undefined;
   let releasePath: string | null = null, releaseBytes = '';
   let genesisHeight: number, namePolicyVersion: number;
   if (network === 'mainnet') {
@@ -84,9 +90,16 @@ export function loadContext(configFile: string): RuntimeContext {
     if (release.genesisHeight === null) throw new Error('MAINNET_GENESIS_NOT_SELECTED');
     genesisHeight = integer(release.genesisHeight, 0);
     namePolicyVersion = 2;
+    const file = fileURLToPath(new URL('./aibrc-activation.json', import.meta.url));
+    const pins = __AIBRC_MAINNET_PINS__;
+    if (pins) schedule = readSchedule(file, network, pins.base, pins.digest);
+    else if (lstatSync(file, { throwIfNoEntry: false })) throw new Error('ACTIVATION_RECORD_INVALID');
   } else {
     const test = record(input.testContext);
-    fields(test, ['genesisHeight', 'namePolicyVersion']);
+    fields(test, ['genesisHeight', 'namePolicyVersion', 'activationFile', 'protocolManifestSha256', 'activationRecordSha256']);
+    if (test.activationFile !== undefined || test.protocolManifestSha256 !== undefined || test.activationRecordSha256 !== undefined) {
+      schedule = readSchedule(path(test.activationFile, base), network, test.protocolManifestSha256, test.activationRecordSha256);
+    }
     genesisHeight = integer(test.genesisHeight, 0);
     namePolicyVersion = integer(test.namePolicyVersion, 1, 2);
   }
@@ -94,13 +107,14 @@ export function loadContext(configFile: string): RuntimeContext {
     manifestNamePolicyVersion: namePolicyVersion as 1 | 2,
     activationHeight: namePolicyVersion === 2 ? genesisHeight : null,
   };
-  const identity = JSON.stringify({ protocolVersion: '0.25', network, genesisHeight,
+  const legacyIdentity = JSON.stringify({ protocolVersion: '0.25', network, genesisHeight,
     namePolicyVersion, inputAuthorizationRuleId: INPUT_AUTHORIZATION_RULE_ID });
-  return { config, configPath, releasePath, genesisHeight, namePolicy, identity,
-    expectedNetwork: NETWORKS[network], fingerprint: digest(bytes + '\n' + releaseBytes) };
+  const identity = schedule ? JSON.stringify({ ...JSON.parse(legacyIdentity), ...schedule }) : legacyIdentity;
+  return { config, configPath, releasePath, genesisHeight, namePolicy, identity, legacyIdentity, schedule,
+    expectedNetwork: NETWORKS[network], fingerprint: digest(bytes + '\n' + releaseBytes + (schedule?.activationRecordSha256 ?? '')) };
 }
 
 export function assertContextUnchanged(context: RuntimeContext): void {
-  const current = digest(readFileSync(context.configPath, 'utf8') + '\n' + (context.releasePath ? readFileSync(context.releasePath, 'utf8') : ''));
+  const current = loadContext(context.configPath).fingerprint;
   if (current !== context.fingerprint) throw new Error('CONFIG_CHANGED_RESTART_REQUIRED');
 }

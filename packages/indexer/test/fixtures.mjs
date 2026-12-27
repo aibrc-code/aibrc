@@ -24,16 +24,16 @@ const size = number => {
 const encodeOpReturnScript = payload => Buffer.concat([
   Buffer.from(payload.length <= 75 ? [0x6a, payload.length] : [0x6a, 0x4c, payload.length]), payload,
 ]);
-function tx({ scripts, coinbaseHeight, nonce = 1 }) {
+export function tx({ scripts, coinbaseHeight, nonce = 1, prev, prevScript = alice }) {
   const coinbase = coinbaseHeight !== undefined;
   const scriptSig = coinbase ? Buffer.from([1, coinbaseHeight]) : Buffer.alloc(0);
-  const input = Buffer.concat([coinbase ? Buffer.alloc(32) : Buffer.alloc(32, nonce), le32(coinbase ? 0xffff_ffff : 0), size(scriptSig.length), scriptSig, le32(0xffff_fffd)]);
+  const input = Buffer.concat([coinbase ? Buffer.alloc(32) : prev ? Buffer.from(prev.txid, "hex").reverse() : Buffer.alloc(32, nonce), le32(coinbase ? 0xffff_ffff : prev?.vout ?? 0), size(scriptSig.length), scriptSig, le32(0xffff_fffd)]);
   const outputs = scripts.map(script => { const b = Buffer.from(script, 'hex'); return Buffer.concat([le64(script.startsWith('6a') ? 0 : 330), size(b.length), b]); });
   const unsigned = Buffer.concat([le32(2), size(1), input, size(outputs.length), ...outputs, le32(0)]).toString('hex');
   const raw = coinbase ? unsigned : addWitnessToUnsignedTransaction(unsigned, [['aa'.repeat(64)]]);
-  return { raw, decoded: decodeBitcoinTransaction(raw) };
+  return { raw, prevScript, decoded: decodeBitcoinTransaction(raw) };
 }
-function block(height, parent, transactions, nonce = 1) {
+export function block(height, parent, transactions, nonce = 1) {
   const all = [tx({ scripts: ['51'], coinbaseHeight: height }), ...transactions];
   let leaves = all.map(t => Buffer.from(t.decoded.txidDisplayBytes, 'hex').reverse());
   while (leaves.length > 1) {
@@ -45,7 +45,7 @@ function block(height, parent, transactions, nonce = 1) {
   header.writeUInt32LE(1_700_000_000 + height, 68); header.writeUInt32LE(0x207fffff, 72); header.writeUInt32LE(nonce, 76);
   const hash = Buffer.from(sha2(header)).reverse().toString('hex');
   const verbose = { hash, height, previousblockhash: parent, tx: all.map((t, i) => ({ txid: t.decoded.txidDisplayBytes,
-    vin: t.decoded.inputs.map(v => i === 0 ? { coinbase: v.scriptSigHex } : { txid: v.txidDisplayBytes, vout: v.vout, prevout: { scriptPubKey: { hex: alice } } }) })) };
+    vin: t.decoded.inputs.map(v => i === 0 ? { coinbase: v.scriptSigHex } : { txid: v.txidDisplayBytes, vout: v.vout, prevout: { scriptPubKey: { hex: t.prevScript } } }) })) };
   return { height, hash, parent, all, verbose, raw: Buffer.concat([header, size(all.length), ...all.map(t => Buffer.from(t.raw, 'hex'))]).toString('hex') };
 }
 export function chainFixture(extraTransfers = 0) {

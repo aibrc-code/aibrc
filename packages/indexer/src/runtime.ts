@@ -12,11 +12,28 @@ import { BitcoinCoreIndexerHttpTransport } from './rpc/http-transport.js';
 import { loadContext, assertContextUnchanged, type RuntimeContext } from './config.js';
 import { classifySyncError } from './sync-errors.js';
 
+function publicIdentity(context: RuntimeContext) {
+  const base = JSON.parse(context.legacyIdentity);
+  const identity = {
+    protocolVersion: base.protocolVersion, network: base.network, genesisHeight: base.genesisHeight,
+    namePolicyVersion: base.namePolicyVersion, inputAuthorizationRuleId: base.inputAuthorizationRuleId,
+  };
+  const schedule = context.schedule;
+  if (!schedule) return identity;
+  return Object.assign(identity, {
+    activationRecordSha256: schedule.activationRecordSha256,
+    deliveryActivationHeight: schedule.deliveryActivationHeight,
+    agentKey: { activationHeight: schedule.agentKey.activationHeight, protocolManifestSha256: schedule.agentKey.protocolManifestSha256 },
+  });
+}
+
 function openStorage(context: RuntimeContext, readOnly: boolean): SqliteIndexerStorage {
   return new SqliteIndexerStorage({ path: context.config.databasePath,
     network: context.config.network, explicitNetworkIdentity: true,
     activationHeight: context.genesisHeight,
     rollbackRetentionDepth: context.config.rollbackRetentionDepth,
+    previousRuntimeIdentity: context.schedule ? context.legacyIdentity : undefined,
+    deliveryActivationHeight: context.schedule?.deliveryActivationHeight, agentKey: context.schedule?.agentKey,
     runtimeIdentity: context.identity, readOnly });
 }
 
@@ -74,8 +91,9 @@ export async function openSession(configFile: string): Promise<ReferenceSession>
   try {
     storage = openStorage(context, false);
     const snapshot = await storage.loadSnapshot();
-    const engine = new OfflineProtocolEngine({ expectedNetwork: context.expectedNetwork, namePolicy: context.namePolicy });
-    const source = new NetworkBoundBlockSource({ network: config.network, enabled: true }, provider);
+    const engine = new OfflineProtocolEngine({ expectedNetwork: context.expectedNetwork, namePolicy: context.namePolicy,
+      deliveries: storage.deliveries?.session, agentKey: context.schedule?.agentKey });
+    const source = new NetworkBoundBlockSource({ network: config.network, enabled: true, deliveryActivationHeight: context.schedule?.deliveryActivationHeight }, provider);
     const verified: BlockSource = {
       async getTip() { await provider.verifyNetwork(); return source.getTip(); },
       getBlock(height) { return source.getBlock(height); },
@@ -87,7 +105,7 @@ export async function openSession(configFile: string): Promise<ReferenceSession>
     const query = queryFor(engine, storage, () => core.status);
     let closed = false;
     const status = () => ({ ...query.getStatus(), view: 'LOCAL_CHECKPOINT',
-      network: config.network, genesisHeight: context.genesisHeight, runtimeIdentity: JSON.parse(context.identity) });
+      network: config.network, genesisHeight: context.genesisHeight, runtimeIdentity: publicIdentity(context) });
     return {
       query, status,
       async sync() {
@@ -123,13 +141,14 @@ export async function openLocalQuery(configFile: string) {
     storage.beginReadSnapshot();
     const snapshot = await storage.loadSnapshot();
     if (!snapshot) throw new Error('INDEX_NOT_INITIALIZED');
-    const engine = new OfflineProtocolEngine({ expectedNetwork: context.expectedNetwork, namePolicy: context.namePolicy });
+    const engine = new OfflineProtocolEngine({ expectedNetwork: context.expectedNetwork, namePolicy: context.namePolicy,
+      deliveries: storage.deliveries?.session, agentKey: context.schedule?.agentKey });
     engine.useExternalTransferHistory();
     await engine.restoreState(snapshot.engineState);
     const query = queryFor(engine, storage, () => snapshot.status);
     return { query, storage, stateAt: (height: number) => readBlockStateHash(storage, height),
       status: () => ({ ...query.getStatus(), network: context.config.network,
-        genesisHeight: context.genesisHeight, runtimeIdentity: JSON.parse(context.identity),
+        genesisHeight: context.genesisHeight, runtimeIdentity: publicIdentity(context),
         view: 'LOCAL_CHECKPOINT', liveChainChecked: false }),
       close: () => storage.close() };
   } catch (error) { storage.close(); throw error; }

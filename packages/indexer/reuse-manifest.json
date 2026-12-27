@@ -1,201 +1,348 @@
 {
-  "sourceRevision": "ee1ac78a11dc17b6fe6d57d20db9f1d454c40955",
+  "sourceRevision": "66659830a6b5b72649efa1bfd73732faba852b46",
   "files": [
     {
       "source": "packages/aibrc-indexer-core/src/canonical-chain-cursor.ts",
       "target": "packages/indexer/src/core/canonical-chain-cursor.ts",
       "sourceSha256": "c432e4abcbfca7f7f72b9fc110fb909d4312ffc3c42cbaf584c66641b497a5c0",
-      "adaptation": "package import paths only",
+      "adaptation": "none",
       "targetSha256": "c432e4abcbfca7f7f72b9fc110fb909d4312ffc3c42cbaf584c66641b497a5c0"
     },
     {
       "source": "packages/aibrc-indexer-core/src/fixture-block-source.ts",
       "target": "packages/indexer/src/core/fixture-block-source.ts",
       "sourceSha256": "a2943265690054422f2efe4fa7acd871d6626a1358dc33c18d008d6fde37a126",
-      "adaptation": "package import paths only",
+      "adaptation": "none",
       "targetSha256": "a2943265690054422f2efe4fa7acd871d6626a1358dc33c18d008d6fde37a126"
     },
     {
       "source": "packages/aibrc-indexer-core/src/index.ts",
       "target": "packages/indexer/src/core/index.ts",
       "sourceSha256": "fa0e66688c1e3e3d9679eb319e85294bca1ba7f93312d6813bc9f4b339741d6a",
-      "adaptation": "package import paths only",
+      "adaptation": "none",
       "targetSha256": "fa0e66688c1e3e3d9679eb319e85294bca1ba7f93312d6813bc9f4b339741d6a"
     },
     {
       "source": "packages/aibrc-indexer-core/src/indexer.ts",
       "target": "packages/indexer/src/core/indexer.ts",
-      "sourceSha256": "7e83ffd5929c69e0c061a3718b746a3000ef97156f0bff3dbeca83eeef415f97",
-      "adaptation": "package import paths only",
-      "targetSha256": "7e83ffd5929c69e0c061a3718b746a3000ef97156f0bff3dbeca83eeef415f97"
+      "sourceSha256": "bc7f3f7ea807f0cbccd0d39907f8cddf1b7f134008756d442f63a2d087a4966b",
+      "adaptation": "none",
+      "targetSha256": "bc7f3f7ea807f0cbccd0d39907f8cddf1b7f134008756d442f63a2d087a4966b"
     },
     {
       "source": "packages/aibrc-indexer-core/src/memory-adapters.ts",
       "target": "packages/indexer/src/core/memory-adapters.ts",
       "sourceSha256": "a36364ff5631d4506fcf449a5119f5d351a49caacd8635ed3fc305892c980603",
-      "adaptation": "package import paths only",
+      "adaptation": "none",
       "targetSha256": "a36364ff5631d4506fcf449a5119f5d351a49caacd8635ed3fc305892c980603"
     },
     {
       "source": "packages/aibrc-indexer-core/src/rollback-retention.ts",
       "target": "packages/indexer/src/core/rollback-retention.ts",
       "sourceSha256": "f0b0cd12e32bcff73ace792ab3b83710149944c08f1fd88af6df54c9fc9e4c16",
-      "adaptation": "package import paths only",
+      "adaptation": "none",
       "targetSha256": "f0b0cd12e32bcff73ace792ab3b83710149944c08f1fd88af6df54c9fc9e4c16"
     },
     {
       "source": "packages/aibrc-indexer-core/src/types.ts",
       "target": "packages/indexer/src/core/types.ts",
-      "sourceSha256": "b1503fccca05adcfbd465026bd79fd682a129f4774fc41e76e137dcfb0e6e5d8",
-      "adaptation": "package import paths only",
-      "targetSha256": "b1503fccca05adcfbd465026bd79fd682a129f4774fc41e76e137dcfb0e6e5d8"
+      "sourceSha256": "59d2fddedb2c0fc5bc23b594cb88a9dcc8f179aeb06efebacf506447fac33ade",
+      "adaptation": "none",
+      "targetSha256": "59d2fddedb2c0fc5bc23b594cb88a9dcc8f179aeb06efebacf506447fac33ade"
     },
     {
       "source": "packages/aibrc-indexer-engine/src/index.ts",
       "target": "packages/indexer/src/engine/index.ts",
-      "sourceSha256": "0df36d5cdc1cd274d45866036d327916f465cba202c56a3b30b67c8a969658ad",
-      "adaptation": "package import paths only",
-      "targetSha256": "0df36d5cdc1cd274d45866036d327916f465cba202c56a3b30b67c8a969658ad"
+      "sourceSha256": "c67ca1f9524a4981aa0ee4ec217c8457600e03b7f66a46d33a0a27162179adf9",
+      "adaptation": "none",
+      "targetSha256": "c67ca1f9524a4981aa0ee4ec217c8457600e03b7f66a46d33a0a27162179adf9"
     },
     {
       "source": "packages/aibrc-indexer-engine/src/protocol-engine-adapter.ts",
       "target": "packages/indexer/src/engine/protocol-engine-adapter.ts",
-      "sourceSha256": "23d5da5156c41ac954b841fb5e9396ff9f329b203a778e6da6701c3e889d95b8",
+      "sourceSha256": "ca6445041e407c132038962bf8b6d52f7d1f6d0feadd1132ceeaa98e2012e10a",
       "adaptation": "package import paths only",
-      "targetSha256": "e2c08a5eece2e8f76200fcbc9e15fb11174fddf0f78384aedf18bc1fd3638318"
+      "targetSha256": "8e22002adc63dedc9cdd1c40e66e665dffec02cdc47db37d9e67d2f939583894"
     },
     {
       "source": "packages/aibrc-indexer-engine/src/state.ts",
       "target": "packages/indexer/src/engine/state.ts",
-      "sourceSha256": "29cf7f488d3e333ad6d915f064416692be0bee968053108cd01cbda4cfc7ee63",
+      "sourceSha256": "63ef6457ebf50b2a0e229bb2633dd03885679ac5ce5e36792a53ee064261aff7",
       "adaptation": "package import paths only",
-      "targetSha256": "32900b9c3eba98e407e0dea9d89f94d3ad7957961a12c60056adf6f1290a299e"
+      "targetSha256": "24ee8f042fbf0d22b507a38bc9ea29814dd7b5d292021c9e1f9292a0f8aae3a6"
     },
     {
       "source": "packages/aibrc-indexer-engine/src/types.ts",
       "target": "packages/indexer/src/engine/types.ts",
-      "sourceSha256": "c0ca4f8994f3c5c2de3a20d2e48022c175e9f80736a00463e664c31179b760af",
+      "sourceSha256": "73171bf66f2d74869899267f9c8fa5bb32f425891e1ca6559aeab7cddece592e",
       "adaptation": "package import paths only",
-      "targetSha256": "965fbc6fa453f52a88419065c4dc457bd42f18cc7adf36247cb214d769879cd7"
+      "targetSha256": "412b8f88a0d1ba4c459c348a5cad727da53cb636fa8ce65bd0edcf0e00ea53ed"
     },
     {
       "source": "packages/aibrc-indexer-query/src/contracts.ts",
       "target": "packages/indexer/src/query/contracts.ts",
-      "sourceSha256": "14211f30f524079db084675772eb6cba27362238531e8969127e00458c183616",
-      "adaptation": "package import paths only",
-      "targetSha256": "f47f2546bfec03fb1b0c9263b95cee5c8acfacbef0b42b46959d65312ee94256"
+      "sourceSha256": "be5c79394158fc755d882bc56e498c133659bded52ba91d165921b3677a2223a",
+      "adaptation": "public query types plus original delivery allocation",
+      "targetSha256": "b8fd95fae331655e6b50c1c6d6aca9b15b0cb1a96ea6d28c057c5738152a6c4a"
     },
     {
       "source": "packages/aibrc-indexer-query/src/index.ts",
       "target": "packages/indexer/src/query/index.ts",
-      "sourceSha256": "9bb24faaebcc385f0333673d8bd975c96f87ce556384e0e619991eec634c17aa",
-      "adaptation": "package import paths only",
-      "targetSha256": "9bb24faaebcc385f0333673d8bd975c96f87ce556384e0e619991eec634c17aa"
+      "sourceSha256": "92d3d6eae935b267811d60cee3897003a037ea37ca3976af681e4a0ac4ee07f6",
+      "adaptation": "none",
+      "targetSha256": "92d3d6eae935b267811d60cee3897003a037ea37ca3976af681e4a0ac4ee07f6"
     },
     {
       "source": "packages/aibrc-indexer-query/src/proof-identity.ts",
       "target": "packages/indexer/src/query/proof-identity.ts",
       "sourceSha256": "f2a2d8fe8f50295907bb7683f42590ef05d2ac57bb01c30dc8dcf3309ab64850",
-      "adaptation": "package import paths; local pure identity helper import",
+      "adaptation": "local pure identity helper import",
       "targetSha256": "ba4d2a8591f761ef2c2beb4086b1e598883e936e2b587691fffb23cc81800fa2"
     },
     {
       "source": "packages/aibrc-indexer-query/src/query-service.ts",
       "target": "packages/indexer/src/query/query-service.ts",
-      "sourceSha256": "61dfb9f497629ed0427b9fade07657077217c7be8ad0a600ea4e8967d44f0d73",
-      "adaptation": "package import paths only",
-      "targetSha256": "4c6d11e148365cd7978806ec0c3bfe421cab05c3c9b2eafea3636cb3c847c8a1"
+      "sourceSha256": "340091212c31496c35c0820badd6f7a8deba20f7ddfbbf0d6b6eb74781eab610",
+      "adaptation": "public queries and cursor bound; local imports; exact CREATE lookup isolated from incoming",
+      "targetSha256": "894868009998196af0d342ebfc66bd9e19a73f09fd19fa4a944fc1f2d8db75a2"
     },
     {
       "source": "packages/aibrc-indexer-sqlite/src/index.ts",
       "target": "packages/indexer/src/storage/index.ts",
       "sourceSha256": "76001413beb71bd7b999e9478097e0542db858f1378519362798c49e3d80c095",
-      "adaptation": "package import paths only",
+      "adaptation": "none",
       "targetSha256": "76001413beb71bd7b999e9478097e0542db858f1378519362798c49e3d80c095"
     },
     {
       "source": "packages/aibrc-indexer-sqlite/src/query-projection.ts",
       "target": "packages/indexer/src/storage/query-projection.ts",
-      "sourceSha256": "ccb4226cff535c96241305894f14b857a853489fb96e18e279794e6e4019022d",
+      "sourceSha256": "027072a643f64c5454e78006212939c358f490edfa9d42c3a59f2a54d7e3f72f",
       "adaptation": "package import paths only",
-      "targetSha256": "608cce737bd4d9dfef3515db8fb43456e869fed62b9fcfb253a84a770f951654"
+      "targetSha256": "e3cce33b2a815663208bef864087a85a548ff089f1f97e0c59ec8f6237a7bdfb"
     },
     {
       "source": "packages/aibrc-indexer-sqlite/src/sqlite-storage.ts",
       "target": "packages/indexer/src/storage/sqlite-storage.ts",
-      "sourceSha256": "3944b83b7a49fc20bd95718da30ab27242afd8e10ecf8580055889ac77e5c1dd",
-      "adaptation": "package import paths; public runtime identity pin; read-only snapshot entry; backup return typing",
-      "targetSha256": "6c89d902b3404211a91ce85f4ca4f6d022251cc619ad339044a1f27d3c56c366"
+      "sourceSha256": "8fa0787e2c93b9474b00d4e5e320bec2cec114def803209ab615e86fa5dcb13f",
+      "adaptation": "local imports, public runtime pin and checked legacy transition, snapshot read, backup typing and historical CREATE lookup; omit service-only accounting and operation controls",
+      "targetSha256": "826c47f3073460b70f6d33c330b72f5e1ff7c76216d952df5b11e2c536c360c1"
     },
     {
       "source": "packages/aibrc-indexer-sqlite/src/transfer-history.ts",
       "target": "packages/indexer/src/storage/transfer-history.ts",
-      "sourceSha256": "7726fdfbb57adc7a035f4c1286433a54629e27a83b2fc58aa019197fa69dd917",
+      "sourceSha256": "616731b0c17fab16a88b904b074ffb6c4751eb74c69d884d025c323aa53430e2",
       "adaptation": "package import paths only",
-      "targetSha256": "89284c7819c41cd5aa2626c2c6ca4bd41bd9c41c005cc6502321fa239a8655d6"
+      "targetSha256": "2b9f01cd9d4ddb3f9f6ea898fa80f846be450f75e908f9620cd6984fdc761ac4"
     },
     {
       "source": "packages/aibrc-signet-ingestion/src/block-sources.ts",
       "target": "packages/indexer/src/ingestion/block-sources.ts",
-      "sourceSha256": "9e9a285b8f29624cfa5711c6552fd18fad535c3e1ab9df23503342e2afa21744",
+      "sourceSha256": "32d4122494e3461b8b236b4c8275a3568504feb506c0c35e9f751c85349498f4",
       "adaptation": "package import paths only",
-      "targetSha256": "1c9adfcb9d22a8162746cdfba6ace2592e64fbc7e7d99029503b3bf2d522e484"
+      "targetSha256": "d2ba0fcc95f3e349a343432f1b1ad93dec479beec06a035be848a30e5cb385cb"
     },
     {
       "source": "packages/aibrc-signet-ingestion/src/index.ts",
       "target": "packages/indexer/src/ingestion/index.ts",
       "sourceSha256": "53e1d20dff835f22d493e5c2aed57d3acfeaf48198c31a6c8959b913d1bdda3d",
-      "adaptation": "package import paths only",
+      "adaptation": "none",
       "targetSha256": "53e1d20dff835f22d493e5c2aed57d3acfeaf48198c31a6c8959b913d1bdda3d"
     },
     {
       "source": "packages/aibrc-signet-ingestion/src/raw-block.ts",
       "target": "packages/indexer/src/ingestion/raw-block.ts",
-      "sourceSha256": "455c76d6693633acb0f340946bf5e9732710ecfd239a1df4886e04959662cf23",
+      "sourceSha256": "2334c1914d9cf2ab16f8e61f9a492202d2cc65712c58811187342a6b23ae8387",
       "adaptation": "package import paths only",
-      "targetSha256": "8d8ecdea164169caaf2fd4b4af65d664f33148712e906e945e5f525a4f968b79"
+      "targetSha256": "a91c458fe413eba4291eb320f506706314d80cec39b1f88f492b6c7084f88fa2"
     },
     {
       "source": "packages/aibrc-signet-ingestion/src/types.ts",
       "target": "packages/indexer/src/ingestion/types.ts",
-      "sourceSha256": "17f0c7f612a34e2e5de36a8793a01a3acc27113d90839e4ee399f104425d3f1d",
+      "sourceSha256": "a1144efb67e7508993e17de320f8bc2ff6c3988931605d720d8eca52d63ad96b",
       "adaptation": "package import paths only",
-      "targetSha256": "f4179edc30c37be4fbad89b771bcafceecdfc475427d3a04cbf7e7e4e5d386de"
+      "targetSha256": "81c767e9659a3f078d5ec06724e9d698805d7a58daf833e2acfbdb08768d8d41"
     },
     {
       "source": "packages/aibrc-signet-rpc/src/http-transport.ts",
       "target": "packages/indexer/src/rpc/http-transport.ts",
       "sourceSha256": "0068be8b1383a99a4321a2e227cbef3f50a2fa546d4ba6242c24f06291fb910c",
-      "adaptation": "package import paths only",
+      "adaptation": "none",
       "targetSha256": "0068be8b1383a99a4321a2e227cbef3f50a2fa546d4ba6242c24f06291fb910c"
     },
     {
       "source": "packages/aibrc-signet-rpc/src/signet-rpc-provider.ts",
       "target": "packages/indexer/src/rpc/signet-rpc-provider.ts",
-      "sourceSha256": "fb7d62d963bcf178465c3b022a66dca484975c2ae97534afc393e98a2fd9e1f0",
+      "sourceSha256": "7690c1de268b2f1eb1e713b2c62b1d2b74e7ec031d7c938c7eba5012fc5bef19",
       "adaptation": "package import paths only",
-      "targetSha256": "4ed0dbc57ebdc29e9bb19d55f111239ea57c6ce9a5a93e06db4ba000cf2e78e3"
+      "targetSha256": "b887b6d6f96d314921df89c4b158ebe3cdba88225f2b0eda17e7de111b40473f"
     },
     {
       "source": "packages/aibrc-signet-rpc/src/types.ts",
       "target": "packages/indexer/src/rpc/types.ts",
       "sourceSha256": "af6b2c9f6e53cfb6db73a26f2462485d101f36cc204d8f1747a8a99ae01e96bf",
-      "adaptation": "package import paths only",
+      "adaptation": "none",
       "targetSha256": "af6b2c9f6e53cfb6db73a26f2462485d101f36cc204d8f1747a8a99ae01e96bf"
     },
     {
       "source": "packages/shared/src/aibrc-query-proof-identity.ts",
       "target": "packages/indexer/src/query/query-proof-identity.ts",
-      "sourceSha256": "18505291c065261b6e70aa745177591d6d764e9ac82a4e282c4ff1da40ce8a8b",
+      "sourceSha256": "e16599486d51794deb264a8dd842e4c60371463805d0a79d243288c9fb1a59cf",
       "adaptation": "none",
-      "targetSha256": "18505291c065261b6e70aa745177591d6d764e9ac82a4e282c4ff1da40ce8a8b"
+      "targetSha256": "e16599486d51794deb264a8dd842e4c60371463805d0a79d243288c9fb1a59cf"
     },
     {
       "source": "packages/aibrc-signet-indexer-cli/src/sync-errors.ts",
       "target": "packages/indexer/src/sync-errors.ts",
-      "sourceSha256": "0b853e27c0d36e486b1216e50d54d0273f554334c4ec6fac0c30d5b9e0c7f791",
-      "adaptation": "classifier unchanged; platform operational narrative omitted",
-      "targetSha256": "88f42ed6a5c0b42aaf566f88567f7c634aa8c1a43c6a27b7eb3827ebf0740e6d"
+      "sourceSha256": "c41d2d0bf9db5135aa6bcf2c246d4419faf05968c83f7709f92a73c8b12e8da2",
+      "adaptation": "local storage and input retry classification; public error handling only",
+      "targetSha256": "a14e8c2f27ecc949dc6fd2e48e9e73ee523b52e32e9c8656dde9a5f470757331"
+    },
+    {
+      "source": "packages/aibrc-deterministic-decoder/src/decoder.ts",
+      "target": "packages/protocol/src/decoder.ts",
+      "sourceSha256": "12a07f91b52872c1337e0f462b78bfb3b53b50d3d7ef5dd53413f76e6e5e526d",
+      "adaptation": "browser hash and Buffer, local SDK import",
+      "targetSha256": "4700bdadf9d68f0e01d231626775577eb778d12499f3e0807bf52e5f110ffdeb"
+    },
+    {
+      "source": "packages/aibrc-indexer-engine/src/agent-key-indexing.ts",
+      "target": "packages/indexer/src/engine/agent-key-indexing.ts",
+      "sourceSha256": "66ac94443d5e3ea66e6378d9b13788810c58abcaed7a91e8cc50d58ce72c998e",
+      "adaptation": "package import paths only",
+      "targetSha256": "932e7255ad12629edceffa9b0d8705100c70f9005fce0d2aa3d7e38e41d0f12d"
+    },
+    {
+      "source": "packages/aibrc-indexer-engine/src/agent-key-snapshot.ts",
+      "target": "packages/indexer/src/engine/agent-key-snapshot.ts",
+      "sourceSha256": "be6737e5304086cb810a4457eb8ae77751cf692946f8ea3bf77b13ac4d7054d4",
+      "adaptation": "package import paths only",
+      "targetSha256": "1083e926323ef273039ca4124a3c9c2adf5d4dd7fab0861be0b1141aca4f7ded"
+    },
+    {
+      "source": "packages/aibrc-indexer-engine/src/delivery-block.ts",
+      "target": "packages/indexer/src/engine/delivery-block.ts",
+      "sourceSha256": "72c04582f33e5dcc6208cd94e6f159867b910bbaaac73266e9ebc0e5cfcac708",
+      "adaptation": "package imports and protocol-only comments",
+      "targetSha256": "596f8bbc499a2bb9c1b45d7c0e32648ba5ebb2cc626015b83900a3772fc89361"
+    },
+    {
+      "source": "packages/aibrc-indexer-engine/src/delivery-export.ts",
+      "target": "packages/indexer/src/engine/delivery-export.ts",
+      "sourceSha256": "b303c8ae236fe5136ffd6ddd814015deed6ab4ee4416bb1d6a8708a8eaefa57c",
+      "adaptation": "package import paths only",
+      "targetSha256": "ee6e240b2f4978b6cad82dd84f507818fcfc640276b58eba96d5d7b7ca3324b8"
+    },
+    {
+      "source": "packages/aibrc-indexer-query/src/agent-key-contract.ts",
+      "target": "packages/indexer/src/query/agent-key-contract.ts",
+      "sourceSha256": "4c15d3e879b3a03abab94d47e23f741fb8db4fbab8d124ff819b08ffa2f83788",
+      "adaptation": "local query types only; omit service-only authority",
+      "targetSha256": "36910fdbcaa17eae2679a57a41990cd1b5562970093449cfda08a91d3f686554"
+    },
+    {
+      "source": "packages/aibrc-indexer-sqlite/src/agent-key-read.ts",
+      "target": "packages/indexer/src/storage/agent-key-read.ts",
+      "sourceSha256": "4be6536270bed9f3d0451b66ec4698b0b5f40a4ce0e173b63cff9fe7a24b4132",
+      "adaptation": "local read implementation only; omit service-only authority",
+      "targetSha256": "64fc11f0577f68163ba425aa0e6617577666097c117b9650810f2f279fad3982"
+    },
+    {
+      "source": "packages/aibrc-indexer-sqlite/src/agent-key-storage.ts",
+      "target": "packages/indexer/src/storage/agent-key-storage.ts",
+      "sourceSha256": "ff3757b917759321107828dad16d94d9fcd39d6fda875d95f80e2026b62f2331",
+      "adaptation": "package import paths only",
+      "targetSha256": "556cd229937d0f0eab8a02f89baca9cd4eb59052903f91d27d23bd49e6a3c929"
+    },
+    {
+      "source": "packages/aibrc-indexer-sqlite/src/asset-projection.ts",
+      "target": "packages/indexer/src/storage/asset-projection.ts",
+      "sourceSha256": "7adf6e38ded6d32503b1a96ff4dfd0d8acdfc241e4ee7849ca95d037eeec553b",
+      "adaptation": "package import paths only",
+      "targetSha256": "93d056fc69dd6421e9f2ff4a748b8fe1c766504299a3465fb05745d51c44032a"
+    },
+    {
+      "source": "packages/aibrc-indexer-sqlite/src/delivery-storage.ts",
+      "target": "packages/indexer/src/storage/delivery-storage.ts",
+      "sourceSha256": "fcd3aadda1b78c31339075386143aacad42041c6288edaffc88472970865ceeb",
+      "adaptation": "delivery rows, canonical history and undo only; local imports",
+      "targetSha256": "49e0d211b2e8be52d970d0319381ac25e12314bb788db2b45dc27d8570c19d92"
+    },
+    {
+      "source": "packages/aibrc-indexer-sqlite/src/projection-diagnostics.ts",
+      "target": "packages/indexer/src/storage/projection-diagnostics.ts",
+      "sourceSha256": "35e533e748fccb5920e12705d27ade20fd8bde881d9793c03c082f4b70dab28a",
+      "adaptation": "local diagnostics restricted to event and height",
+      "targetSha256": "413b09f3d181c14044749a58ca574a6ec10ce2d1b25f214722edd456ef07d387"
+    },
+    {
+      "source": "packages/aibrc-indexer-sqlite/src/storage-errors.ts",
+      "target": "packages/indexer/src/storage/storage-errors.ts",
+      "sourceSha256": "eca7fc248f82687ac6cb88015816d4dce8d0b634e0a11149a5aa8a62101ff730",
+      "adaptation": "none",
+      "targetSha256": "eca7fc248f82687ac6cb88015816d4dce8d0b634e0a11149a5aa8a62101ff730"
+    },
+    {
+      "source": "packages/aibrc-protocol/src/agent-key-state.ts",
+      "target": "packages/protocol/src/agent-key-state.ts",
+      "sourceSha256": "76c5a0a1a6e4fdfb2d9f34efd294858bb4249090f72c3bc9605a469f5cee3b94",
+      "adaptation": "public SDK types, browser Buffer and hash imports as needed",
+      "targetSha256": "8af56d00994300cb51a0f4a207f124e35d606ed1b819195b6a2f643c0e447917"
+    },
+    {
+      "source": "packages/aibrc-protocol/src/agent-key-wire.ts",
+      "target": "packages/protocol/src/agent-key-wire.ts",
+      "sourceSha256": "e7b792301f25f06f3c0c2b0e3402600b3fa004cc1eb6c21bfb48c8b5a1c381f2",
+      "adaptation": "public SDK types, browser Buffer and hash imports as needed",
+      "targetSha256": "9aa6501bf23ffa6f9828ec0b89fb4e12759eb700d09b52ed686b6f3355d69dc4"
+    },
+    {
+      "source": "packages/aibrc-protocol/src/agent-key.ts",
+      "target": "packages/protocol/src/agent-key.ts",
+      "sourceSha256": "dcf5b343016cc6784e8c483ff6da6cd56adfa8045cbd3b8864e041c918711e49",
+      "adaptation": "public SDK types, browser Buffer and hash imports as needed",
+      "targetSha256": "f8ec80cc443ef00a8a3a50261fac48e5663d5cd4e14d1bcedf9cfa2cb0fce2c5"
+    },
+    {
+      "source": "packages/aibrc-protocol/src/delivery.ts",
+      "target": "packages/protocol/src/delivery.ts",
+      "sourceSha256": "1289c1323dc05147509293503bca83066d509296ab729bab9bc19afb2235b5af",
+      "adaptation": "public SDK types, browser Buffer and hash imports as needed",
+      "targetSha256": "26bead18094995c8b2f0ca04c6ae748b5d35266e3b3305f0cf011706eeff67a4"
+    },
+    {
+      "source": "packages/aibrc-protocol/src/index.ts",
+      "target": "packages/protocol/src/index.ts",
+      "sourceSha256": "77220328bffca2e703369655fa7ac546f0cecd3ef3a6757e0aef8627d2bb73be",
+      "adaptation": "browser hash and Buffer, canonical txid hex, public exports",
+      "targetSha256": "af64c5c5d1e427e8f51e97bdcf274dcecba9da1817321e34f7cd3eb2fef4fbbf"
+    },
+    {
+      "source": "packages/aibrc-protocol/src/op-return.ts",
+      "target": "packages/protocol/src/op-return.ts",
+      "sourceSha256": "1e6c36c6889f6c43503dc47a342e49f82b6cd63fbedcebd85ad62814b4fb22b3",
+      "adaptation": "public SDK types, browser Buffer and hash imports as needed",
+      "targetSha256": "2ddddf68c2b7ad0e6c302d596d53aac425253f9cd3ea35ae1a3978d4ec3d729e"
+    },
+    {
+      "source": "packages/aibrc-protocol/src/state-fields.ts",
+      "target": "packages/protocol/src/state-fields.ts",
+      "sourceSha256": "0d3ef463c5ba2e6e773c214cba516ac0ca5cce25f004df17872d213b69e7bb88",
+      "adaptation": "public SDK types, browser Buffer and hash imports as needed",
+      "targetSha256": "223fd8dea78982085061488846ecf5a78bf49c996d571ef02a0ca688797f17d5"
+    },
+    {
+      "source": "packages/aibrc-protocol/src/transfer-state.ts",
+      "target": "packages/protocol/src/transfer-state.ts",
+      "sourceSha256": "b165fb0853dab05d99a7392e2a262e4de8ad733e022292f2fcd6d8f241caf4c5",
+      "adaptation": "none",
+      "targetSha256": "b165fb0853dab05d99a7392e2a262e4de8ad733e022292f2fcd6d8f241caf4c5"
+    },
+    {
+      "source": "packages/aibrc-protocol/src/wire.ts",
+      "target": "packages/protocol/src/wire.ts",
+      "sourceSha256": "43652ebc4270d3f29322308436fb668e1179d29f662290d001eb90947e38d2d1",
+      "adaptation": "public SDK types, browser Buffer and hash imports as needed",
+      "targetSha256": "1933988665bb6c00500b6d213ef5818e10053b5f9705ea191a8f6456c1c96604"
     }
   ]
 }

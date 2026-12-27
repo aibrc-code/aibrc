@@ -9,6 +9,9 @@ export type IndexerSyncErrorClassification =
   | "TRANSIENT_SYNC_ERROR"
   | "CONSENSUS_STATE_ERROR";
 
+/** The same original block can be retried when missing source material is supplied. */
+export class IndexerInputUnavailableError extends Error {}
+
 export interface BlockTransaction {
   readonly txid: string;
   readonly rawHex?: string;

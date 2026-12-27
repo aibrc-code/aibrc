@@ -9,9 +9,8 @@ The technical name *Covenant Inscription* describes how Bitcoin transactions car
 ## One Address, Multiple Assets
 
 AIBRC records native asset balances on accounts associated with Bitcoin addresses. One address can hold
-multiple AIBRC assets. A transfer states which asset to move, how much and who receives it. The assets are
-not tied to individual satoshis, and an ordinary BTC payment does not automatically move the account's
-token balances.
+multiple AIBRC assets. A transfer states which asset to move, how much and who receives it. Ordinary balances are
+not tied to individual satoshis. A delivery output holds a specific quantity until the output is spent.
 
 For an Agent, that is a practical starting point: query an account's holdings, calculate a payment or
 distribution and prepare the recipients. Its user can review the same asset, amount and destination in a
@@ -100,7 +99,9 @@ The indexer identifies AIBRC instructions in Bitcoin transactions and updates th
 
 For authorization, P2TR uses the supported key-path form; Taproot script-path spending and arbitrary multisig or custom-script authorization are not included. The authoritative rules are in [§6 of the specification](../spec/AIBRC_PROTOCOL_V0.25.md), with the [public classifier](../packages/protocol/src/index.ts) providing the reference implementation.
 
-BTC remains a UTXO asset. An AIBRC balance is not attached to a particular satoshi or asset UTXO. Spending a BTC UTXO does not automatically transfer all AIBRC held by its script account: a valid protocol instruction is required. Conversely, script-account balances do not remove the BTC inputs, outputs or miner fees needed to construct a transaction.
+An account can hold ordinary balances and [delivery outputs](../proposals/AIP-0009-delivery-output.md). Spending a delivery output on the ordinary path returns its units to its original owner before any ordinary instruction runs.
+
+BTC remains a UTXO asset. An ordinary AIBRC balance is not attached to a particular satoshi or asset UTXO. Spending a BTC UTXO does not automatically transfer all AIBRC held by its script account: a valid protocol instruction is required. Conversely, script-account balances do not remove the BTC inputs, outputs or miner fees needed to construct a transaction.
 
 ## Authority: the payload identifies the authorizing input
 

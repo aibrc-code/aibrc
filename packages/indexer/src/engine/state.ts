@@ -148,7 +148,11 @@ export function createImmutableConsensusState(input: {
 }
 
 export function protocolStateFromCanonicalBytes(bytes: Buffer): ProtocolState {
-  const parsed = JSON.parse(bytes.toString("utf8")) as {
+  return protocolStateFromCanonicalObject(JSON.parse(bytes.toString("utf8")));
+}
+
+export function protocolStateFromCanonicalObject(value: unknown): ProtocolState {
+  const parsed = value as {
     assets: Array<{
       assetId: string;
       name: string;

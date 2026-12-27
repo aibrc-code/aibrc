@@ -1,3 +1,4 @@
+import { IndexerInputUnavailableError } from "../core/types.js";
 import type { BlockReference } from "../core/index.js";
 import { decodeBitcoinTransaction } from "@aibrc/protocol/decoder";
 import { deriveInputSighashType, extractAibrcPayloadsFromOutputs, UNSUPPORTED_INPUT_SIGHASH } from "@aibrc/protocol";
@@ -175,20 +176,31 @@ export class BitcoinCoreIndexerProvider implements SignetBlockProvider {
 
   private async resolvePrevoutScript(txid: string, vout: number): Promise<string> {
     if (this.network === "mainnet") {
-      const raw = await this.getRawTransaction(txid);
-      const output = decodeBitcoinTransaction(raw).outputs[vout];
+      let raw: string;
+      try { raw=await this.getRawTransaction(txid); } catch(cause) { throw new IndexerInputUnavailableError(`PREVOUT_RESOLUTION_FAILED:${txid}:${vout}`,{cause}); }
+      const decoded=decodeBitcoinTransaction(raw);
+      if(decoded.txidDisplayBytes!==txid)throw Error("RPC_PREVOUT_TXID_MISMATCH");
+      const output = decoded.outputs[vout];
       if (output) return output.scriptPubKeyHex;
-      throw new Error(`PREVOUT_RESOLUTION_FAILED:${txid}:${vout}`);
+      throw new IndexerInputUnavailableError(`PREVOUT_RESOLUTION_FAILED:${txid}:${vout}`);
     }
-    const txout = await this.getTxOut(txid, vout);
+    let txout:TxOut|null;
+    try {txout=await this.getTxOut(txid,vout);} catch(cause) {
+      throw new IndexerInputUnavailableError(`PREVOUT_RESOLUTION_FAILED:${txid}:${vout}`,{cause});
+    }
     const liveScript = txout?.scriptPubKey?.hex;
-    if (liveScript) return liveScript;
+    if (typeof liveScript === "string") return liveScript;
     try {
       const raw = await this.getRawTransaction(txid);
-      const output = decodeBitcoinTransaction(raw).outputs[vout];
+      const decoded=decodeBitcoinTransaction(raw);
+      if(decoded.txidDisplayBytes!==txid)throw Error("RPC_PREVOUT_TXID_MISMATCH");
+      const output=decoded.outputs[vout];
       if (output) return output.scriptPubKeyHex;
-    } catch {}
-    throw new Error(`PREVOUT_RESOLUTION_FAILED:${txid}:${vout}`);
+    } catch(cause) {
+      if(cause instanceof Error && cause.message==="RPC_PREVOUT_TXID_MISMATCH")throw cause;
+      throw new IndexerInputUnavailableError(`PREVOUT_RESOLUTION_FAILED:${txid}:${vout}`,{cause});
+    }
+    throw new IndexerInputUnavailableError(`PREVOUT_RESOLUTION_FAILED:${txid}:${vout}`);
   }
 
   private async ensureVerified(): Promise<void> {

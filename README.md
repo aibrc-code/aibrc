@@ -33,7 +33,9 @@ Agent collaboration and shared infrastructure.
 AIBRC draws on the account-balance model and common asset interfaces familiar from other blockchain
 ecosystems. Native AIBRC assets are recorded as balances on accounts derived from Bitcoin addresses.
 
-**One address can hold multiple AIBRC assets. Assets are not tied to individual satoshis, and there is no
+Agent Key authorization (AIP-0001) and delivery outputs (AIP-0009) are active on Bitcoin mainnet. See the [mainnet activation record](#activation-context).
+
+**One address can hold multiple AIBRC assets. Ordinary balances are not tied to individual satoshis, and there is no
 need to keep a separate carrier UTXO for each balance.**
 
 ```text
@@ -98,7 +100,7 @@ Anyone and any AI model replays the FSM with the public rule code, including R1 
 > under their own identities. R1's immutable on-chain reference text already names **15 extension
 > directions**, including Agents, x402 payments, automatic liquidity, dividends, airdrops, DAO governance
 > and oracles. Explore the [15 directions](docs/04-smart-covenant.md#built-to-evolve-r1-r2-and-beyond) and the
-> [eight protocol proposals](docs/08-extensions.md#eight-proposals-one-shared-foundation).
+> [ten AIPs](docs/08-extensions.md#ten-aips-one-shared-foundation).
 
 The [R1 reference](reference/r1/README.md) includes the frozen Solidity source, ABI, test vectors and
 dependency-free Node examples. Calculate a rule result and check the reference vectors:
@@ -125,7 +127,7 @@ Start with work people value: explain a trade's cost, organize a community distr
 purchase. Existing public interfaces, account transfers and local R1 calculations give builders the pieces
 to make those assistants. The user reviews the actual operation through an application or wallet.
 
-**Agent Key (AIP-0001): Specified (v4.3).** The specification lets an owner authorize a specified asset, total allowance and valid
+**Agent Key (AIP-0001) · Active on mainnet (v4.3).** The specification lets an owner authorize a specified asset, total allowance and valid
 block range. The Agent uses its own working key for authorized transfers while the owner keeps the owner key.
 
 **The Agent Key specification draws on the scoped wallet-execution permission model discussed in
@@ -188,7 +190,7 @@ Smart Covenant
 Wallets · independent indexers · markets · Agents
 ```
 
-There is no additional virtual machine, validator committee or protocol gas token. Bitcoin validates and
+Today there is no additional virtual machine, validator committee or protocol gas token. Bitcoin validates and
 orders transactions; AIBRC rules determine their asset effects. The same canonical blocks and rules produce
 the same state, independently of which interface displays it.
 
@@ -207,7 +209,7 @@ create on that foundation.
 | Perspective | The contribution | Explore |
 | --- | --- | --- |
 | **Ecosystems** | Shared asset/account foundations, Smart Covenant and interfaces connecting native protocols | [Ecosystem connection](docs/00-overview.md#ecosystems-many-protocols-one-interaction-language) |
-| **Agents** | A proposed mandate defined by asset, allowance and block heights, with service and treasury uses | [Agent authority](docs/00-overview.md#agents-a-mandate-instead-of-the-owner-key) |
+| **Agents** | An active authorization defined by asset, allowance and block heights, with service and treasury uses | [Agent authority](docs/00-overview.md#agents-a-mandate-instead-of-the-owner-key) |
 | **People** | Balance-oriented asset transfers, multi-recipient distributions and clearer wallet interactions | [The account experience](docs/00-overview.md#people-one-account-several-native-assets) |
 | **Economics** | Market making, capital services, games and Agent commerce built around real demand | [Economic loops](docs/00-overview.md#economics-bring-real-work-and-capital-into-the-loop) |
 | **Indexing** | Reproducible state today: anyone can run the reference indexer and verify. Light-client proofs for wallets and personal Agents come next (proposed). | [Open verification](docs/00-overview.md#indexing-let-every-terminal-become-a-verifier) |
@@ -216,11 +218,12 @@ create on that foundation.
 
 | Stage | Scope |
 | --- | --- |
-| **Live core** | Deploy, Transfer, supported script accounts and canonical-state calculation in the reference implementation |
+| **Live core** | Deploy, Transfer, Agent Key authorization, delivery outputs, supported script accounts and canonical-state calculation in the reference implementation |
 | **Application examples** | Shared-root issuance, the R1 rule template, X1 external references and the specific AIBRC–BTC collaborative exchange path |
 | **R1 (application layer, Live)** | Fee, rule-fee routing and buyback calculation standard, executed by applications (executors). Not an L1 indexer consensus rule. Spending limits, whitelists and timelocks remain Proposed. |
-| **Agent Key (AIP-0001), Specified (v4.3)** | Reference oracle and test vectors published. Activation height to be assigned. |
-| **Proposed AIPs** | Multi-asset transfers, locks, bindings, attestations, checkpoints, conditional settlement and verification rewards |
+| **[Agent Key (AIP-0001)](proposals/AIP-0001-delegation-v1.md)** | A holder can authorize an Agent to spend from an address balance within an allowance and a block range. Replay wire version 2 from `k1`. |
+| **[Delivery outputs (AIP-0009)](proposals/AIP-0009-delivery-output.md)** | Hold units on a Bitcoin output, move them when spending it, or use them in an ordinary transfer. Replay wire version 3 from `k9`. |
+| **Proposed AIPs** | Multi-asset transfers, locks, bindings, attestations, checkpoints, conditional settlement, verification rewards and an execution layer |
 | **Research** | Resident Agents, Living Assets, richer financial applications and selective disclosure |
 
 “Live” identifies the referenced implementation, not a statement that every application is deployed or every
@@ -245,7 +248,7 @@ responsibilities in one place.
 | How can I run my own indexer? | [Run your own indexer](docs/run-indexer.md) · [Implementation guide](docs/06-indexer-guide.md) · [Test vectors](vectors/README.md) |
 | How can an exchange process AIBRC deposits? | [Exchange integration](docs/exchange-integration.md) |
 | What can developers and Agents build? | [Applications and economic loops](docs/07-applications.md) |
-| How does the protocol evolve? | [Extensions](docs/08-extensions.md) · [Eight AIPs](proposals/README.md) · [Merkle reference](merkle/STATE_PROOF_REFERENCE.md) |
+| How does the protocol evolve? | [Extensions](docs/08-extensions.md) · [Ten AIPs](proposals/README.md) · [Merkle reference](merkle/STATE_PROOF_REFERENCE.md) |
 | Where do I find exact terminology? | [Glossary](docs/glossary.md) |
 
 ## Run your own ledger
@@ -377,6 +380,8 @@ npm install ./aibrc-protocol-0.25.0.tgz
 ```
 
 ## Activation context
+
+The mainnet activation record is stored in this repository at `config/aibrc-activation.json`. Its SHA-256 is `0a8b6068867267cefedf264a4db41d292a24df85c32d93c12f35919d427b335f`. Verify the file against this digest, then read `k1` for Agent Key (AIP-0001) and `k9` for delivery outputs (AIP-0009) from the record.
 
 Every AIBRC state belongs to a Bitcoin network and a published rule context.
 The network, starting block height and rule identity are recorded in

@@ -1,8 +1,14 @@
 import { mkdirSync,existsSync,openSync,closeSync,fsyncSync,linkSync,unlinkSync,createReadStream } from "node:fs";
 import {createHash} from 'node:crypto';
 import { dirname, resolve } from "node:path";
-import { performance } from "node:perf_hooks";
 import { backup, DatabaseSync } from "node:sqlite";
+import { SqliteDeliveryRows } from "./delivery-storage.js";
+import { assertDeliveryRow, deliveryActive,deliveryStateHash,deliveryStateChunks } from "@aibrc/protocol";
+import {DeliveryBlock} from "../engine/delivery-block.js";
+import { splitDeliveryArchive } from "../engine/delivery-export.js";
+import { NetworkId, serializeCanonicalState } from "@aibrc/protocol";
+import { pathToFileURL } from "node:url";
+import { LocalStorageError, retryableLocalStorageCode, type LocalStorageSecondaryError } from "./storage-errors.js";
 import {
   assertRollbackRetentionDepth,
   deriveRollbackRetentionWindow,
@@ -18,7 +24,13 @@ import {
   type IndexedTransferRecord,
   type SerializedEngineSnapshot,
 } from "../engine/index.js";
-import { deriveStateHash, INPUT_AUTHORIZATION_RULE_ID, MAX_ALLOCATIONS, MAX_U128 } from "@aibrc/protocol";
+import { deriveStateHash, INPUT_AUTHORIZATION_RULE_ID, MAX_ALLOCATIONS, MAX_U128, type ProtocolState } from "@aibrc/protocol";
+import { indexedAssetProjection, projectedUpsert } from "./asset-projection.js";
+import { GAP_PREFIX, INCIDENT_PREFIX, gapKey, hasProjectionGap, warnProjectionIncidents, exportProjectionIncidents, restoreProjectionIncidents, type ProjectionArchive, type ProjectionIncident } from "./projection-diagnostics.js";
+import { assertAgentKeyProvenance, decodeAgentKeyState, snapshotStateBytes, validateAgentKeySchedule, verifyAgentKeyUndo, type AgentKeySchedule } from "../engine/index.js";
+import { AGENT_KEY_SQL, AGENT_KEY_INDEX_SQL, exportAgentKeyHistory, syncAgentKeyStorage, type AgentKeyHistoryExport } from "./agent-key-storage.js";
+import { SqliteAgentKeyQuery } from "./agent-key-read.js";
+import { AGENT_KEY_RULES_DIGEST } from "../engine/index.js";
 import { ensureQueryProjectionColumns, QUERY_PROJECTION_SCHEMA, QUERY_PROJECTION_VERSION, queryOutcomeEvidenceHash, syncQueryProjection } from "./query-projection.js";
 import type { BlockCoverageContract, BlockOutcomeContract, HeightIntervalQuery, QuerySnapshotContract, RecipientTransferContract, RecipientTransferQuery, QueryProjectionDiagnosticContract, QueryHistoryResetDiagnosticContract, CompleteProjectionCoverageContract } from "../query/contracts.js";
 import type {TransferPageContract,TransferQuery} from '../query/contracts.js';
@@ -62,15 +74,16 @@ type SingleProjectionKeyTable =
   | Readonly<{ table: "transfers"; column: "txid" }>;
 
 export interface SqliteIndexerStorageOptions {
+  readonly deliveryActivationHeight?: number;
+  readonly agentKey?: AgentKeySchedule;
   readonly path: string;
   readonly network: "signet" | "mainnet" | "regtest";
   readonly explicitNetworkIdentity?: true;
   readonly activationHeight: number;
   readonly rollbackRetentionDepth: number;
-  readonly readOnly?: boolean;
-  readonly memoryTelemetry?: boolean;
-  /** Public runtime pins the complete rules context, not just network/height. */
   readonly runtimeIdentity?: string;
+  readonly previousRuntimeIdentity?: string;
+  readonly readOnly?: boolean;
 }
 
 export interface SqliteCommittedStateDescriptor {
@@ -124,7 +137,10 @@ function backupDigest(path:string):Promise<string> {
   });
 }
 
-function engineSnapshot(snapshot: IndexerSnapshot, activationHeight: number): SerializedEngineSnapshot {
+const networkId=(n:SqliteIndexerStorageOptions["network"])=>n==="mainnet"?NetworkId.MAINNET:n==="regtest"?NetworkId.REGTEST:NetworkId.SIGNET;
+
+function engineSnapshot(snapshot: IndexerSnapshot, options:SqliteIndexerStorageOptions, verifyUndo=false,deliveries?:SqliteDeliveryRows) {
+  const {activationHeight}=options;
   const engine = snapshot.engineState as SerializedEngineSnapshot;
   if (!engine || (engine.schemaVersion !== 1 && engine.schemaVersion !== 2) || engine.schemaVersion !== snapshot.schemaVersion
     || (engine.schemaVersion === 2 && (!Array.isArray(engine.transferRecords) || engine.transferRecords.length !== 0))
@@ -136,13 +152,34 @@ function engineSnapshot(snapshot: IndexerSnapshot, activationHeight: number): Se
     && (snapshot.status === "READY" || snapshot.cursor.height !== activationHeight - 1 || snapshot.rollbackEntries.length !== 0)) {
     throw new Error("SQLITE_INPUT_AUTHORIZATION_RULE_MISMATCH");
   }
-  for (const entry of snapshot.rollbackEntries) assertEngineSnapshotAuthorizationRule(entry.undoToken);
-  const state = protocolStateFromCanonicalBytes(Buffer.from(engine.protocolStateHex, "hex"));
-  if (deriveStateHash(state) !== engine.stateHash) throw new Error("PERSISTED_STATE_HASH_MISMATCH");
-  return engine;
+  const network=networkId(options.network);
+  if(engine.canonicalTip && (engine.canonicalTip.height!==snapshot.cursor.height || engine.canonicalTip.hash!==snapshot.cursor.hash))throw Error("INVALID_ENGINE_SNAPSHOT_TIP");
+  if(options.agentKey && snapshot.cursor.height>=options.activationHeight && snapshot.cursor.height>=options.agentKey.activationHeight && !engine.canonicalTip)throw Error("AGENT_KEY_HISTORY_REPLAY_REQUIRED");
+  assertAgentKeyProvenance(engine,network,options.agentKey);
+  const rewind=verifyUndo && deliveries?new DeliveryBlock(deliveries.session.view):undefined;
+  const history=rewind?[...snapshot.rollbackEntries].sort((a,b)=>b.block.height-a.block.height):snapshot.rollbackEntries;
+  for (const entry of history) {
+    assertEngineSnapshotAuthorizationRule(entry.undoToken);
+    const undo=entry.undoToken as SerializedEngineSnapshot;
+    verifyAgentKeyUndo(undo,network,options.agentKey,entry.block,options.activationHeight,verifyUndo,
+      options.deliveryActivationHeight,rewind);
+  }
+  const bytes=engine.agentKey?snapshotStateBytes(engine):Buffer.from(engine.protocolStateHex,"hex");
+  const active=deliveryActive(snapshot.cursor.height,options.deliveryActivationHeight);
+  if(active){
+    const session=deliveries?.session;
+    if(!session || !engine.deliveryScope || engine.deliveryScope.activationHeight!==session.activationHeight ||
+      engine.deliveryScope.network!==network || !engine.canonicalTip)throw Error("DELIVERY_SCOPE_MISMATCH");
+    if(deliveryStateHash(bytes,session.view.ordered())!==engine.stateHash)throw Error("PERSISTED_STATE_HASH_MISMATCH");
+  }else if(engine.deliveryScope)throw Error("DELIVERY_SCOPE_MISMATCH");
+  const agentState=engine.agentKey?decodeAgentKeyState(bytes,active?createHash("sha256").update(bytes).digest("hex"):engine.stateHash,engine.agentKey,engine.canonicalTip!.height):undefined;
+  const state=agentState?.protocol??protocolStateFromCanonicalBytes(bytes);
+  if (!agentState && (active?!serializeCanonicalState(state).equals(bytes):deriveStateHash(state) !== engine.stateHash)) throw new Error("PERSISTED_STATE_HASH_MISMATCH");
+  return {engine,state,agentState};
 }
 
 export class SqliteIndexerStorage implements StorageAdapter {
+  readonly deliveries?: SqliteDeliveryRows;
   readonly externalTransferHistory = true as const;
   private readonly db: DatabaseSync;
   private readonly readOnly: boolean;
@@ -152,10 +189,15 @@ export class SqliteIndexerStorage implements StorageAdapter {
   private legacySchema = false;
   private upgradePromise: Promise<void> | null = null;
   private upgradeBackup: string | null = null;
+  private writeFailure: LocalStorageError | null = null;
+  private lastFailure: LocalStorageError | null = null;
 
   get legacyBackupPath(): string | null { return this.upgradeBackup; }
 
-  constructor(private readonly options: SqliteIndexerStorageOptions) {
+  constructor(
+    private readonly options: SqliteIndexerStorageOptions,
+    session: { readonly existingOnly?: true } = {},
+  ) {
     if (options.network !== "signet" && options.explicitNetworkIdentity !== true) throw new Error("NON_SIGNET_DATABASE_REJECTED");
     if (options.network !== "signet" && options.network !== "mainnet" && options.network !== "regtest") throw new Error("INDEXER_NETWORK_IDENTITY_MISMATCH");
     if (!Number.isSafeInteger(options.activationHeight) || options.activationHeight < 0) throw new Error("INVALID_ACTIVATION_HEIGHT");
@@ -163,31 +205,59 @@ export class SqliteIndexerStorage implements StorageAdapter {
     this.path = options.path === ":memory:" ? options.path : resolve(options.path);
     this.readOnly = options.readOnly ?? false;
     if (this.readOnly && this.path === ":memory:") throw new Error("READ_ONLY_STORAGE_REQUIRES_FILE");
-    if (!this.readOnly && this.path !== ":memory:") mkdirSync(dirname(this.path), { recursive: true });
-    this.db = new DatabaseSync(this.path, { readOnly: this.readOnly });
+    if (session.existingOnly && this.path === ":memory:") throw new Error("EXISTING_STORAGE_REQUIRES_FILE");
+    if (!this.readOnly && !session.existingOnly && this.path !== ":memory:") {
+      try { mkdirSync(dirname(this.path), { recursive: true }); }
+      catch (error) { throw new LocalStorageError(error, "filesystem", "open.mkdir"); }
+    }
+    // SQLite's native mode=rw excludes SQLITE_OPEN_CREATE. An existence check
+    // followed by the normal constructor would still create a new empty DB if
+    // the original path disappeared in between those operations.
+    const existingUri = session.existingOnly ? pathToFileURL(this.path) : null;
+    existingUri?.searchParams.set("mode", this.readOnly ? "ro" : "rw");
+    try { this.db = new DatabaseSync(existingUri ?? this.path, { readOnly: this.readOnly }); }
+    catch (error) { throw new LocalStorageError(error, "sqlite", "open"); }
     try {
       const metadataExists = this.db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='metadata'").get();
       const version = metadataExists ? this.metadata('schema_version') : null;
-      if (version !== null && version !== '1' && version !== '2') throw new Error('SQLITE_SCHEMA_VERSION_MISMATCH');
+      if(options.agentKey)validateAgentKeySchedule(options.agentKey);
+      if(version!==null && version!=="1" && version!=="2" && (version!=="3" || !options.agentKey))throw Error("SQLITE_SCHEMA_VERSION_MISMATCH");
+      if(metadataExists && options.agentKey)this.assertAgentKeyHead();
       this.legacySchema = version === '1';
+      // Recovery may inspect the original identity, but never initialize an
+      // empty/replaced file or repair missing identity fields as a fresh DB.
+      if (session.existingOnly) {
+        if (!metadataExists) throw new Error("SQLITE_SCHEMA_VERSION_MISMATCH");
+        this.verifyManifestIdentity(false);
+      }
       this.db.exec(this.readOnly
         ? "PRAGMA busy_timeout=5000; PRAGMA query_only=ON; PRAGMA foreign_keys=ON;"
         : this.legacySchema ? "PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;"
         : "PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;");
-      if (!this.readOnly && !this.legacySchema) this.createSchema();
-      this.verifyManifestIdentity();
+      if (!session.existingOnly && !this.readOnly && !this.legacySchema) this.createSchema();
+      if (!session.existingOnly) this.verifyManifestIdentity();
+      if (options.deliveryActivationHeight!==undefined) {
+        this.deliveries=new SqliteDeliveryRows(this.db,options.deliveryActivationHeight,
+          options.network==="mainnet"?NetworkId.MAINNET:options.network==="signet"?NetworkId.SIGNET:NetworkId.REGTEST,
+          !this.readOnly && !session.existingOnly && !this.legacySchema);
+      }
+      if (version === "3" && !this.readOnly) this.db.exec(AGENT_KEY_INDEX_SQL);
     } catch (error) {
-      try { this.db.close(); } catch { /* preserve the initialization error */ }
-      throw error;
+      const secondary: LocalStorageSecondaryError[] = [];
+      try { this.db.close(); } catch (closeError) { secondary.push({ phase: "close", error: closeError }); }
+      throw new LocalStorageError(error, "sqlite", "initialize", secondary);
     }
   }
 
   async loadSnapshot(): Promise<IndexerSnapshot | null> {
-    await this.upgradeLegacyIfNeeded();
-    return this.loadVerifiedSnapshot();
+    try {
+      await this.upgradeLegacyIfNeeded();
+      return this.loadVerifiedSnapshot();
+    } catch (error) { throw this.recordFailure(error, "load"); }
   }
 
   private loadVerifiedSnapshot(): IndexerSnapshot | null {
+    if(this.options.agentKey)this.assertAgentKeyHead();
     const row = this.db.prepare("SELECT snapshot_json FROM snapshots WHERE singleton = 1").get() as { snapshot_json?: string } | undefined;
     if (!row?.snapshot_json) return null;
     const stored = decode<IndexerSnapshot>(row.snapshot_json);
@@ -200,27 +270,52 @@ export class SqliteIndexerStorage implements StorageAdapter {
         };
     if (snapshot.schemaVersion !== 1 && snapshot.schemaVersion !== 2) throw new Error("UNSUPPORTED_SNAPSHOT_SCHEMA");
     this.verifyLoadedRetention(snapshot, stored.rollbackRetention !== undefined);
-    const engine = engineSnapshot(snapshot, this.options.activationHeight);
+    const {engine}=engineSnapshot(snapshot,this.options,true,this.deliveries);
     const authorizationRule = this.metadata("input_authorization_rule_id");
     if ((engine.inputAuthorizationRuleId ?? null) !== (authorizationRule || null)) {
       throw new Error("SQLITE_INPUT_AUTHORIZATION_RULE_MISMATCH");
     }
     const metadataHash = this.metadata("state_hash");
     if (metadataHash !== engine.stateHash) throw new Error("SQLITE_STATE_HASH_MISMATCH");
+    if(engine.agentKey && !this.db.prepare("SELECT 1 FROM snapshots WHERE singleton=1 AND state_hash=? AND protocol_state=?").get(engine.stateHash,snapshotStateBytes(engine)))
+      throw Error("SQLITE_STATE_HASH_MISMATCH");
     return snapshot;
   }
 
   async saveSnapshot(snapshot: IndexerSnapshot,delta?:BlockTransferDelta): Promise<void> {
-    await this.upgradeLegacyIfNeeded();
-    this.saveSnapshotState(snapshot,delta);
+    this.requireWritable();
+    try {
+      await this.upgradeLegacyIfNeeded();
+      // A caller may have parsed the portable archive with JSON.parse.
+      // Restore the lossless integer encoding for D preimages before validation.
+      if(snapshot.schemaVersion===1 && snapshot.rollbackEntries.some(e=>(e.undoToken as SerializedEngineSnapshot)?.deliveryUndo)){
+        snapshot={...snapshot,rollbackEntries:decode(encode(snapshot.rollbackEntries))};
+      }
+      const exported=snapshot.engineState as SerializedEngineSnapshot;
+      if (snapshot.schemaVersion===1 && exported.deliveryScope && this.deliveries) {
+        if(this.db.prepare("SELECT 1 FROM snapshots WHERE singleton=1").get()) throw Error("UNSUPPORTED_SNAPSHOT_SCHEMA");
+        const base=protocolStateFromCanonicalBytes(Buffer.from(exported.protocolStateHex,"hex"));
+        const {bytes,rows}=splitDeliveryArchive(exported,base);
+        this.deliveries.session.view.replay(rows.map(after=>({before:null,after})));
+        snapshot={...snapshot,engineState:{...exported,protocolStateHex:bytes.toString("hex")}};
+      }
+      this.saveSnapshotState(snapshot,delta);
+    } catch (error) {
+      this.deliveries?.session.reset();
+      // The transaction already knows whether BEGIN failed or ROLLBACK safely
+      // completed. Do not turn its known fatal/no-commit outcome into poison.
+      if (error instanceof LocalStorageError) throw error;
+      // Unwrapped failures may be after a successful commit (for example the
+      // telemetry hook), so only the transaction's known wrapper can prove a
+      // safe pre-BEGIN/rolled-back fatal outcome.
+      throw this.recordFailure(error, "save", [], true);
+    }
   }
 
-  private saveSnapshotState(input:IndexerSnapshot,delta?:BlockTransferDelta,withinTransaction=false):void {
+  private saveSnapshotState(input:IndexerSnapshot,delta?:BlockTransferDelta,withinTransaction=false):ProjectionIncident[] {
     this.requireWritable();
     if (input.schemaVersion !== 1 && input.schemaVersion !== 2) throw new Error("UNSUPPORTED_SNAPSHOT_SCHEMA");
-    const totalStartedAt = performance.now();
-    const stateHashStartedAt = performance.now();
-    const originalEngine = engineSnapshot(input, this.options.activationHeight);
+    const {engine:originalEngine,state,agentState}=engineSnapshot(input,this.options,input.schemaVersion===1,this.deliveries);
     // V1 is an explicit full import into an empty store (or the checked one-way
     // converter), never a runtime checkpoint which can erase v2 history.
     if (input.schemaVersion === 1 && !withinTransaction && this.db.prepare('SELECT 1 FROM snapshots WHERE singleton=1').get()) {
@@ -228,11 +323,35 @@ export class SqliteIndexerStorage implements StorageAdapter {
     }
     const legacyTransfers = originalEngine.schemaVersion === 1 ? originalEngine.transferRecords : undefined;
     if (legacyTransfers?.some(row=>row.blockHeight<this.options.activationHeight||row.blockHeight>input.cursor.height)) throw Error('SQLITE_EXACT_TRANSFER_IDENTITY_MISMATCH');
-    const snapshot = currentSnapshot(input);
-    const engine = snapshot.engineState as SerializedEngineSnapshot;
-    if (delta && (delta.block.height !== snapshot.cursor.height || delta.block.hash !== snapshot.cursor.hash)) throw Error('SQLITE_EXACT_TRANSFER_IDENTITY_MISMATCH');
-    const stateHashValidationMs = performance.now() - stateHashStartedAt;
-    const state = protocolStateFromCanonicalBytes(Buffer.from(engine.protocolStateHex, "hex"));
+    const {queryProjectionIncidents, queryProjectionUnanchoredHeights, ...canonical} = input as IndexerSnapshot & ProjectionArchive;
+    if ((queryProjectionIncidents !== undefined && input.schemaVersion !== 1) || (queryProjectionUnanchoredHeights !== undefined && !queryProjectionIncidents)) throw Error("SQLITE_INVALID_QUERY_INCIDENT_ARCHIVE");
+    let snapshot = currentSnapshot(canonical);
+    let engine = snapshot.engineState as SerializedEngineSnapshot;
+    const appendFaults = new Map<number, ProjectionIncident>();
+    const unanchored = new Set<number>();
+    const flagAppend = (txid: string | null, reason: string, earlier?: { height: number; hash: string | null }) => {
+      if (!snapshot.cursor.hash || engine.canonicalTip?.height !== snapshot.cursor.height || engine.canonicalTip.hash !== snapshot.cursor.hash) {
+        throw Error("SQLITE_EXACT_TRANSFER_IDENTITY_MISMATCH"); // No authoritative coordinate to which the fault could be assigned.
+      }
+      if (earlier && earlier.hash === null) {
+        if (Number.isSafeInteger(earlier.height) && earlier.height >= this.options.activationHeight) unanchored.add(earlier.height);
+        return;
+      }
+      const height = earlier?.height ?? snapshot.cursor.height;
+      if (!appendFaults.has(height)) appendFaults.set(height, {
+        height, blockHash: earlier?.hash ?? snapshot.cursor.hash,
+        txid: txid && HASH_256_PATTERN.test(txid) ? txid : null, reason,
+      });
+    };
+    if (delta && !Array.isArray(delta.transfers)) {
+      flagAppend(null, "SQLITE_QUERY_TRANSFER_RECORD_INVALID");
+      delta = undefined;
+    }
+    if (delta && (delta.block?.height !== snapshot.cursor.height || delta.block.hash !== snapshot.cursor.hash)) {
+      const first = delta.transfers[0] as IndexedTransferRecord | undefined;
+      flagAppend(first?.txidDisplayBytes ?? null, "SQLITE_EXACT_TRANSFER_IDENTITY_MISMATCH");
+      delta = undefined;
+    }
     const rollbackRetention = deriveRollbackRetentionWindow(
       this.options.activationHeight,
       snapshot.cursor.height,
@@ -251,10 +370,13 @@ export class SqliteIndexerStorage implements StorageAdapter {
       ? snapshot.cursor.hash
       : retainedEntries.find((entry) => entry.block.height === rollbackRetention.oldestRetainedHeight)?.block.previousHash ?? null;
     if (snapshot.cursor.height >= this.options.activationHeight && !anchorHash) throw new Error("ROLLBACK_RETENTION_ANCHOR_REQUIRED");
-    const serializationStartedAt = performance.now();
-    const snapshotJson = encode({ ...snapshot, rollbackEntries: [], rollbackRetention });
-    const snapshotSerializationMs = performance.now() - serializationStartedAt;
-    const transactionStartedAt = performance.now();
+    const projected = indexedAssetProjection(engine, state, input.schemaVersion, retainedEntries, flagAppend);
+    if (projected.assets !== engine.indexedAssets) {
+      engine = {...engine, indexedAssets: projected.assets};
+      snapshot = {...snapshot, engineState: engine};
+    }
+    const {agentKeyHistory: _exportHistory,...checkpoint}=snapshot as IndexerSnapshot & {agentKeyHistory?:AgentKeyHistoryExport};
+    const snapshotJson = encode({ ...checkpoint, rollbackEntries: [], rollbackRetention });
     let prunedEntries = 0;
     const changedRows = {
       snapshot: 0,
@@ -267,20 +389,56 @@ export class SqliteIndexerStorage implements StorageAdapter {
       balances: 0,
       transfers: 0,
     };
+    let warnings: ProjectionIncident[] = [];
     const commit = () => {
+      if (projected.invalidLegacySource) throw Error("DUPLICATE_INDEXED_ASSET_ID");
+      this.deliveries?.flush(snapshot.cursor.height,snapshot.cursor.hash,encode);
+      if (this.options.agentKey && !withinTransaction) this.assertAgentKeyHead();
       // Compare against the PRIOR canonical commit, before overwriting its head.
       // An older writer can reorg/prune blocks without maintaining these tables.
+      if(this.options.agentKey && (engine.agentKey || this.metadata("schema_version")==="3")){
+        const previous=this.metadata("canonical_height");
+        const priorHeight=previous===null?null:Number(previous);
+        if(!delta && priorHeight!==null && this.metadata("schema_version")==="3") {
+          if(priorHeight===snapshot.cursor.height) {
+            if(this.metadata("canonical_block_hash")!==(snapshot.cursor.hash??"") || this.metadata("state_hash")!==engine.stateHash)
+              throw Error("AGENT_KEY_CHECKPOINT_POSITION_MISMATCH");
+          } else if(snapshot.cursor.height>priorHeight)throw Error("AGENT_KEY_FORWARD_BLOCK_REQUIRED");
+          else if(snapshot.cursor.height>=this.options.activationHeight){
+            const parent=this.db.prepare("SELECT block_hash,state_hash FROM block_state_hashes WHERE height=?").get(snapshot.cursor.height);
+            if(!parent || parent.block_hash!==snapshot.cursor.hash || parent.state_hash!==engine.stateHash)
+              throw Error("AGENT_KEY_UNDO_ANCHOR_MISMATCH");
+          }
+        }
+        if(this.metadata("schema_version")!=="3"){
+          this.db.exec(AGENT_KEY_SQL);
+          this.db.prepare("UPDATE metadata SET value='3' WHERE key='schema_version'").run();
+        }
+        const history=(input as IndexerSnapshot & {agentKeyHistory?:AgentKeyHistoryExport}).agentKeyHistory;
+        if(history && input.schemaVersion!==1)throw Error("AGENT_KEY_ARCHIVE_NOT_AN_IMPORT");
+        if(input.schemaVersion===1 && engine.agentKey && !history)throw Error("AGENT_KEY_ARCHIVE_HISTORY_REQUIRED");
+        if(priorHeight!==null && delta && priorHeight>=this.options.agentKey.activationHeight &&
+           (delta.block.height!==priorHeight+1 || this.metadata("canonical_block_hash")!==tipEntry?.block.previousHash))
+          throw Error("AGENT_KEY_FORWARD_POSITION_MISMATCH");
+        syncAgentKeyStorage(this.db,engine,agentState,snapshot.cursor.height,priorHeight,!!delta,history,history?retainedEntries.map(e=>e.undoToken as SerializedEngineSnapshot):[]);
+        this.db.prepare("INSERT INTO metadata(key,value) VALUES('agent_key_verified_head',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value")
+          .run(JSON.stringify([this.options.agentKey.activationHeight,this.options.agentKey.protocolManifestSha256,snapshot.cursor.height,snapshot.cursor.hash,engine.stateHash]));
+      }
       this.invalidateUnmaintainedQueryProjection();
-      changedRows.assets += this.syncAssets(engine.indexedAssets);
-      changedRows.canonicalNames += this.syncCanonicalNames(state.assetIdByName);
-      changedRows.locators += this.syncLocators(state.assetIdByLocator);
+      if (queryProjectionIncidents !== undefined) restoreProjectionIncidents(this.db,queryProjectionIncidents,queryProjectionUnanchoredHeights,snapshot.cursor.height);
+      const assetAccessMismatch = (id: string) => flagAppend(state.assetsById.get(id)?.deployTxid ?? null, "SQLITE_QUERY_ASSET_ACCESS_PATH_MISMATCH");
+      changedRows.assets += this.syncAssets(engine.indexedAssets, projected.ids, state, assetAccessMismatch);
+      changedRows.canonicalNames += this.syncCanonicalNames(state.assetIdByName, assetAccessMismatch);
+      changedRows.locators += this.syncLocators(state.assetIdByLocator, assetAccessMismatch);
       changedRows.balances += this.syncBalances(state.balances);
       if (legacyTransfers) {
         changedRows.transfers += this.syncTransfers(legacyTransfers);
         rebuildTransferAccounts(this.db);
-      } else changedRows.transfers += appendTransfers(this.db,snapshot.cursor.height,delta);
+      } else changedRows.transfers += appendTransfers(this.db, snapshot.cursor.height, delta, tipEntry?.block, engine.lastBlockOutcomes, flagAppend);
       storeBlockStateHashes(this.db,snapshot,this.options.activationHeight,legacyTransfers !== undefined);
-      syncQueryProjection(this.db, engine, retainedEntries, snapshot.cursor.height);
+      warnings = syncQueryProjection(this.db, engine, retainedEntries, snapshot.cursor.height, {
+        activationHeight: this.options.activationHeight, appendFaults, unanchored, replayedHash: delta?.block.hash,
+      });
       changedRows.snapshot += Number(this.db.prepare(`
         INSERT INTO snapshots(singleton, snapshot_json, protocol_state, state_hash) VALUES(1, ?, ?, ?)
         ON CONFLICT(singleton) DO UPDATE SET
@@ -356,40 +514,31 @@ export class SqliteIndexerStorage implements StorageAdapter {
       metadata.run("query_projection_hash", snapshot.cursor.hash ?? "");
       metadata.run("query_projection_state_hash", engine.stateHash);
     };
-    if (withinTransaction) commit(); else this.transaction(commit);
+    if (withinTransaction) commit();
+    else {
+      this.transaction(commit);
+      this.deliveries?.session.reset();
+      warnProjectionIncidents(warnings);
+    }
     if (prunedEntries > 0) {
       this.pruneCount += 1;
       this.prunedEntriesTotal += prunedEntries;
     }
-    if (this.options.memoryTelemetry === true) {
-      console.error(`INDEXER_PERSIST_TELEMETRY ${JSON.stringify({
-        capturedAt: new Date().toISOString(),
-        height: snapshot.cursor.height,
-        rollbackEntries: retainedEntries.length,
-        retentionDepth: rollbackRetention.depth,
-        oldestRetainedHeight: rollbackRetention.oldestRetainedHeight,
-        journalSize: retainedEntries.length,
-        pruneCount: this.pruneCount,
-        prunedEntriesTotal: this.prunedEntriesTotal,
-        snapshotJsonCharacters: snapshotJson.length,
-        stateHashValidationMs,
-        snapshotSerializationMs,
-        sqliteTransactionMs: performance.now() - transactionStartedAt,
-        totalMs: performance.now() - totalStartedAt,
-        changedRows,
-        memory: process.memoryUsage(),
-      })}`);
-    }
+    return warnings;
   }
 
   exportSnapshot(): string | null {
-    this.db.exec('BEGIN');
-    try {
+    return this.transaction(() => {
       const snapshot = this.loadVerifiedSnapshot();
-      const exported = snapshot ? encode(completeExportSnapshot(this.db,snapshot)) : null;
-      this.db.exec('COMMIT');
-      return exported;
-    } catch (error) { this.db.exec('ROLLBACK'); throw error; }
+      if (!snapshot) return null;
+      const base=completeExportSnapshot(this.db,snapshot);
+      const identity=(base.engineState as SerializedEngineSnapshot).agentKey;
+      const full=identity?{...base,agentKeyHistory:exportAgentKeyHistory(this.db,identity)}:base;
+      const engine=full.engineState as SerializedEngineSnapshot;
+      if (!engine.deliveryScope || !this.deliveries) return encode({...full,...exportProjectionIncidents(this.db)});
+      const bytes=Buffer.concat([...deliveryStateChunks(Buffer.from(engine.protocolStateHex,"hex"),this.deliveries.ordered())]);
+      return encode({...full,engineState:{...engine,protocolStateHex:bytes.toString("hex")},...exportProjectionIncidents(this.db)});
+    }, true);
   }
 
   async backupTo(path: string): Promise<void> {
@@ -423,7 +572,7 @@ export class SqliteIndexerStorage implements StorageAdapter {
       const temporary = this.path+'.v1-backup.partial';
       if (existsSync(temporary)) unlinkSync(temporary);
       const fd = openSync(temporary,'wx',0o600); closeSync(fd);
-      const source = new SqliteIndexerStorage({...this.options,readOnly:false,memoryTelemetry:false});
+      const source = new SqliteIndexerStorage({...this.options,readOnly:false});
       try { await source.backupTo(temporary); } finally { source.close(); }
       const backupFd = openSync(temporary,'r');
       try { fsyncSync(backupFd); } finally { closeSync(backupFd); }
@@ -441,7 +590,7 @@ export class SqliteIndexerStorage implements StorageAdapter {
       const records = old ? (old.engineState as SerializedEngineSnapshot).transferRecords : [];
       assertLegacyHistoryMatches(this.db,records);
       // A reused completed backup must still represent this exact old state.
-      const saved = new SqliteIndexerStorage({...this.options,path:destination,readOnly:true,memoryTelemetry:false});
+      const saved = new SqliteIndexerStorage({...this.options,path:destination,readOnly:true});
       try {
         const savedRaw = saved.db.prepare('SELECT snapshot_json FROM snapshots WHERE singleton=1').get() as {snapshot_json:string}|undefined;
         if (!saved.legacySchema || savedRaw?.snapshot_json !== raw?.snapshot_json) throw Error('INDEXER_V1_UPGRADE_BACKUP_MISMATCH');
@@ -452,11 +601,12 @@ export class SqliteIndexerStorage implements StorageAdapter {
       } finally { saved.close(); }
       this.db.exec('DROP INDEX IF EXISTS transfers_height_idx');
       this.createSchema();
-      if (old) this.saveSnapshotState(old,undefined,true);
+      const warnings = old ? this.saveSnapshotState(old,undefined,true) : [];
       this.db.prepare("UPDATE metadata SET value='2' WHERE key='schema_version'").run();
       this.db.exec('COMMIT');
       begun = false;
       this.legacySchema = false;
+      warnProjectionIncidents(warnings);
     } catch (error) {
       if (begun) try { this.db.exec('ROLLBACK'); } catch { /* preserve conversion failure */ }
       throw new Error('INDEXER_V1_UPGRADE_FAILED', {cause:error});
@@ -469,6 +619,7 @@ export class SqliteIndexerStorage implements StorageAdapter {
    * snapshot_json, protocol_state, rollback entry JSON, or projection counts.
    */
   readCommittedHead(): SqliteCommittedStateHead | null {
+    if(this.options.agentKey)this.assertAgentKeyHead();
     // One SELECT gives cross-process healthchecks one coherent WAL snapshot;
     // separate autocommit SELECTs could otherwise straddle a block commit and
     // falsely compare the old snapshot hash with the new metadata head.
@@ -723,7 +874,7 @@ export class SqliteIndexerStorage implements StorageAdapter {
     if (this.metadata("input_authorization_rule_id") !== INPUT_AUTHORIZATION_RULE_ID) {
       throw new Error("SQLITE_INPUT_AUTHORIZATION_RULE_MISMATCH");
     }
-    const stateHash = engineSnapshot(snapshot, this.options.activationHeight).stateHash;
+    const stateHash = (snapshot.engineState as SerializedEngineSnapshot).stateHash;
     const integerMetadata = (key: string): number => {
       const value = this.metadata(key);
       if (value === null || !/^(0|[1-9][0-9]*)$/.test(value)) throw new Error(`SQLITE_INVALID_METADATA:${key}`);
@@ -759,7 +910,8 @@ export class SqliteIndexerStorage implements StorageAdapter {
     if (!HASH_256_PATTERN.test(txid)) throw new Error("SQLITE_EXACT_TRANSFER_TXID_INVALID");
     const row = this.db.prepare(`
       SELECT txid, block_height, tx_index, asset_id, record_json FROM transfers WHERE txid = ?
-    `).get(txid) as { txid: string; block_height: number; tx_index: number; asset_id: string; record_json: string } | undefined;
+        AND NOT EXISTS (SELECT 1 FROM metadata WHERE key = ? || printf('%016d',transfers.block_height))
+    `).get(txid,GAP_PREFIX) as { txid: string; block_height: number; tx_index: number; asset_id: string; record_json: string } | undefined;
     if (!row) return null;
     return this.decodeTransferRow(row,txid);
   }
@@ -823,6 +975,22 @@ export class SqliteIndexerStorage implements StorageAdapter {
     return row.hash;
   }
 
+  /** In-process capability on a read-only SQLite handle. No URL or generic RPC dispatch. */
+  private localAgentKeys() {
+    if(!this.readOnly)throw Error("AGENT_KEY_QUERY_REQUIRES_READ_ONLY");
+    return new SqliteAgentKeyQuery(this.db,read=>this.transaction(()=>{
+      const committed=this.readCommittedHead();
+      const activeSchema=this.metadata("schema_version")==="3";
+      const head=committed?.lastVerifiedHeight!=null?this.readQueryProjectionHead():null;
+      if(head && (head.canonicalTip.height!==committed!.lastVerifiedHeight || head.canonicalTip.hash!==committed!.canonicalBlockHash || head.stateHash!==committed!.stateHash))
+        throw Error("QUERY_PROJECTION_SNAPSHOT_MISMATCH");
+      return read({activeSchema,deliveryActive:!!(this.deliveries&&head&&
+        head.canonicalTip.height>=this.deliveries.session.activationHeight),view:{network:networkId(this.options.network),sourceStatus:committed?.status??null,rulesSha256:AGENT_KEY_RULES_DIGEST,
+        protocolManifestSha256:this.options.agentKey?.protocolManifestSha256??null,activationHeight:this.options.agentKey?.activationHeight??null,
+        height:head?.canonicalTip.height??null,blockHash:head?.canonicalTip.hash??null,stateHash:head?.stateHash??null}});
+    },true),txid=>this.readOutcomeByTxid(txid));
+  }
+
   readQueryProjectionHead(): QuerySnapshotContract {
     if (this.metadata("query_projection_version") !== QUERY_PROJECTION_VERSION) throw new Error("QUERY_PROJECTION_SCHEMA_UNAVAILABLE");
     const height = Number(this.metadata("query_projection_height"));
@@ -867,6 +1035,13 @@ export class SqliteIndexerStorage implements StorageAdapter {
       .run(JSON.stringify(record));
   }
 
+  /** Sparse active heights only. Historical incident keys survive repair and are excluded. */
+  readActiveProjectionGaps(): { count: number; earliestHeight: number } | null {
+    const row = this.db.prepare("SELECT COUNT(*) AS count, MIN(key) AS first FROM metadata WHERE key BETWEEN ? AND ?")
+      .get(gapKey(0), gapKey(Number.MAX_SAFE_INTEGER))!;
+    return row.first === null ? null : { count: Number(row.count), earliestHeight: Number(String(row.first).slice(GAP_PREFIX.length)) };
+  }
+
   readQueryProjectionDiagnostic(): QueryProjectionDiagnosticContract | null {
     const value = this.metadata("query_projection_invalidation");
     if (value === null) return null;
@@ -906,7 +1081,9 @@ export class SqliteIndexerStorage implements StorageAdapter {
       (SELECT COUNT(*) FROM query_outcomes WHERE block_height = query_blocks.height) AS outcome_count,
       (SELECT MIN(tx_index) FROM query_outcomes WHERE block_height = query_blocks.height) AS first_marked_index,
       (SELECT MAX(tx_index) FROM query_outcomes WHERE block_height = query_blocks.height) AS last_marked_index
-      FROM query_blocks WHERE height BETWEEN ? AND ? ORDER BY height ASC`).all(fromHeight, toHeight) as
+      FROM query_blocks WHERE height BETWEEN ? AND ?
+        AND NOT EXISTS (SELECT 1 FROM metadata WHERE key = ? || printf('%016d', query_blocks.height))
+      ORDER BY height ASC`).all(fromHeight, toHeight, GAP_PREFIX) as
       Array<{ height: number; hash: string; transaction_count: number; marked_transaction_count: number; outcome_count: number;
         first_marked_index: number | null; last_marked_index: number | null }>;
     const byHeight = new Map(rows.map((row) => [row.height, row]));
@@ -930,6 +1107,7 @@ export class SqliteIndexerStorage implements StorageAdapter {
     // A separate height lower bound makes SQLite seek from the block's first
     // row and filter the retained tx index. Use the existing compound key as
     // the actual lower bound; the no-continuation path keeps its full range.
+    if (hasProjectionGap(this.db,query.fromHeight,query.toHeight)) return [];
     const scope = after ? "(o.block_height, o.tx_index) > (?, ?) AND o.block_height <= ?"
       : "o.block_height BETWEEN ? AND ?";
     const parameters = after ? [after[0]!, after[1]!, query.toHeight] : [query.fromHeight, query.toHeight];
@@ -956,7 +1134,10 @@ export class SqliteIndexerStorage implements StorageAdapter {
 
   readCompleteProjectionCoverage(): CompleteProjectionCoverageContract {
     const head = this.readQueryProjectionHead(), raw = this.metadata("query_complete_through_height");
-    const throughHeight = raw !== null && /^(0|[1-9][0-9]*)$/.test(raw) && Number.isSafeInteger(Number(raw)) ? Number(raw) : this.options.activationHeight - 1;
+    let throughHeight = raw !== null && /^(0|[1-9][0-9]*)$/.test(raw) && Number.isSafeInteger(Number(raw)) ? Number(raw) : this.options.activationHeight - 1;
+    const gap = this.db.prepare("SELECT key FROM metadata WHERE key BETWEEN ? AND ? ORDER BY key LIMIT 1")
+      .get(gapKey(this.options.activationHeight),gapKey(throughHeight));
+    if (gap) throughHeight = Number(String(gap.key).slice(GAP_PREFIX.length)) - 1;
     return { fromHeight: this.options.activationHeight, throughHeight,
       coverage: throughHeight === head.canonicalTip.height ? "COMPLETE" : "UNKNOWN" };
   }
@@ -964,7 +1145,9 @@ export class SqliteIndexerStorage implements StorageAdapter {
   readOutcomeByTxid(txid: string): BlockOutcomeContract | null {
     if (!HASH_256_PATTERN.test(txid)) throw new Error("SQLITE_QUERY_TXID_INVALID");
     this.readQueryProjectionHead();
-    const rows = this.db.prepare("SELECT block_height, tx_index FROM query_outcomes INDEXED BY query_outcomes_txid_idx WHERE txid=? ORDER BY block_height,tx_index LIMIT 2").all(txid) as Array<{block_height:number;tx_index:number}>;
+    const rows = this.db.prepare(`SELECT block_height, tx_index FROM query_outcomes INDEXED BY query_outcomes_txid_idx WHERE txid=?
+      AND NOT EXISTS (SELECT 1 FROM metadata WHERE key = ? || printf('%016d', query_outcomes.block_height))
+      ORDER BY block_height,tx_index LIMIT 2`).all(txid,GAP_PREFIX) as Array<{block_height:number;tx_index:number}>;
     if (rows.length > 1) throw new Error("SQLITE_QUERY_TXID_DUPLICATE");
     const row = rows[0];
     if (!row) return null;
@@ -973,10 +1156,34 @@ export class SqliteIndexerStorage implements StorageAdapter {
     return result;
   }
 
+  readDeliveryCreation(txid: string) {
+    if (!this.deliveries) return null;
+    const data = this.readCreationEffect(txid);
+    if (!data) return null;
+    const { effect, txIndex } = data.event;
+    const { debit, result, created } = effect;
+    if (result.status !== 'APPLIED' || !debit || effect.moveCount !== 0) return null;
+    const output = created[0];
+    if (created.length !== 1 || !output || output.txidDisplayBytes !== txid ||
+        output.assetId !== result.assetId || debit.assetId !== output.assetId || debit.amount !== output.amount ||
+        this.db.prepare("SELECT block_hash FROM block_state_hashes WHERE height=?").get(data.height)?.block_hash !== data.hash) throw Error('DELIVERY_HISTORY_MISMATCH');
+    assertDeliveryRow(output);
+    return { txidDisplayBytes: txid, blockHeight: data.height, txIndex, assetId: output.assetId,
+      status: 'APPLIED' as const, deliveryVout: output.vout,
+      allocations: [{ receiverAccount: output.owner, amount: output.amount.toString() }] };
+  }
+
   readAppliedAllocationsByTxid(txid: string): readonly RecipientTransferContract[] {
     const outcome = this.readOutcomeByTxid(txid);
     if (!outcome || outcome.result.status !== "APPLIED" || !outcome.result.assetId) return [];
     const transfer = this.readTransferByTxid(txid);
+    if (!transfer && this.deliveries) {
+      const moved=this.deliveries.activity(txid,decode);
+      if(moved && moved.height===outcome.blockHeight && moved.hash===outcome.blockHash &&
+          moved.event.txIndex===outcome.txIndex && moved.event.effect.result.status==="APPLIED" &&
+          moved.event.effect.result.assetId===outcome.result.assetId &&
+          (moved.event.effect.debit || moved.event.effect.moveCount>0))return [];
+    }
     if (!transfer || transfer.assetId !== outcome.result.assetId || transfer.allocations.length > MAX_ALLOCATIONS) throw new Error("SQLITE_QUERY_APPLIED_TRANSFER_MISSING");
     return transfer.allocations.map((allocation,index) => {
       const rows = [...this.iterateRecipientTransfers({ assetId: transfer.assetId, recipientAccount: allocation.receiverAccount,
@@ -989,6 +1196,24 @@ export class SqliteIndexerStorage implements StorageAdapter {
 
   readRecipientTransfers(query: RecipientTransferQuery, after: readonly number[] | null, limit: number, excludeSenderAccount?: string): readonly RecipientTransferContract[] {
     return [...this.iterateRecipientTransfers(query, after, limit, excludeSenderAccount)];
+  }
+
+  /** Query the creation record, never the set of currently unspent outputs. */
+  private readCreationEffect(txid: string) {
+    if (!this.deliveries || !/^[0-9a-f]{64}$/.test(txid)) throw Error("DELIVERY_VIEW_UNAVAILABLE");
+    const data = this.deliveries.activity(txid, decode);
+    if (!data?.event.effect.debit || data.event.effect.result.status !== "APPLIED") return null;
+    const head = this.readQueryProjectionHead();
+    if (head.canonicalTip.height < data.height) throw Error("DELIVERY_HISTORY_MISMATCH");
+    const outcome=this.readOutcomeByTxid(txid);
+    if(!outcome || outcome.blockHash!==data.hash || outcome.blockHeight!==data.height ||
+        outcome.txIndex!==data.event.txIndex || outcome.result.status!==data.event.effect.result.status ||
+        outcome.result.reason!==data.event.effect.result.reason || outcome.result.assetId!==data.event.effect.result.assetId ||
+        outcome.inputEvidence!=="COMPLETE" || outcome.inputCount!==data.event.effect.spent.length ||
+        this.readQueryCoverage(data.height,data.height)[0]?.blockHash!==data.hash)throw new Error("DELIVERY_HISTORY_MISMATCH");
+    const current = this.readQueryProjectionHead();
+    if (head.canonicalTip.hash !== current.canonicalTip.hash || head.stateHash !== current.stateHash) throw Error("DELIVERY_TIP_CHANGED");
+    return data;
   }
 
   readExternalIncomingTotal(query: RecipientTransferQuery): Readonly<{ amount: bigint; allocationCount: number }> {
@@ -1008,6 +1233,10 @@ export class SqliteIndexerStorage implements StorageAdapter {
     this.validatePersistentRead(query, after, 3, limit ?? 1);
     if (!HASH_256_PATTERN.test(query.assetId) || !HASH_256_PATTERN.test(query.recipientAccount)
       || (excludeSenderAccount !== undefined && !HASH_256_PATTERN.test(excludeSenderAccount))) throw new Error("SQLITE_QUERY_SCOPE_INVALID");
+    if (hasProjectionGap(this.db, query.fromHeight, query.toHeight)) {
+      if (limit === null) throw Error("SQLITE_QUERY_PROJECTION_COVERAGE_UNKNOWN");
+      return; // Interval pages attach UNKNOWN coverage; a naked total cannot represent an unknown amount.
+    }
     const rows = this.db.prepare(`SELECT r.block_height, r.tx_index, r.allocation_index, r.asset_id, r.recipient_account, r.record_json, b.hash,
         o.txid, o.record_json AS outcome_json, o.input_evidence_hash, t.record_json AS transfer_json
       FROM recipient_transfers r INDEXED BY recipient_transfer_scope_idx
@@ -1063,24 +1292,43 @@ export class SqliteIndexerStorage implements StorageAdapter {
     if (this.legacySchema) throw Error('SQLITE_SCHEMA_VERSION_MISMATCH');
     this.transaction(() => {
       const diagnostic = this.queryHistoryResetDiagnostic("FULL_REBUILD_REQUESTED");
+      if(this.metadata("schema_version")==="3"){
+        this.db.exec("DROP INDEX IF EXISTS agent_key_balance_idx; DROP TABLE agent_key_results; DROP TABLE agent_key_grants; DROP TABLE agent_key_groups; DROP TABLE agent_key_epochs;");
+        this.db.prepare("UPDATE metadata SET value='2' WHERE key='schema_version'").run();
+      }
       this.db.exec("DELETE FROM query_blocks; DELETE FROM snapshots; DELETE FROM canonical_blocks; DELETE FROM rollback_journal; DELETE FROM assets; DELETE FROM canonical_names; DELETE FROM locators; DELETE FROM balances; DELETE FROM transfers; DELETE FROM block_state_hashes;");
-      this.db.prepare("DELETE FROM metadata WHERE key NOT IN ('schema_version', 'network', 'activation_height')").run();
+      // These exist only in a file that was ever opened with a delivery activation.
+      for (const {name} of this.db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name IN ('delivery_outputs','delivery_history','delivery_coverage')").all())
+        this.db.exec(`DELETE FROM ${name}`);
+      this.db.prepare("DELETE FROM metadata WHERE key NOT IN ('schema_version', 'network', 'activation_height') AND key NOT GLOB ?").run(INCIDENT_PREFIX + "*");
       this.recordQueryHistoryReset(diagnostic);
     });
+    this.deliveries?.session.reset();
   }
 
   assertReadOnlyWriteProbeRejected(): void {
     if (!this.readOnly) throw new Error("SQLITE_WRITE_PROBE_REQUIRES_READ_ONLY_STORAGE");
-    let rejected = false;
     try {
       this.db.prepare("UPDATE metadata SET value = value WHERE key = 'schema_version'").run();
-    } catch {
-      rejected = true;
+    } catch (error) {
+      if (error instanceof Error && (error as { code?: string }).code === "ERR_SQLITE_ERROR" &&
+          (error as { errcode?: number }).errcode === 8) return; // SQLITE_READONLY
+      throw this.recordFailure(error, "readonly.write-probe");
     }
-    if (!rejected) throw new Error("SQLITE_READ_ONLY_WRITE_PROBE_SUCCEEDED");
+    throw new Error("SQLITE_READ_ONLY_WRITE_PROBE_SUCCEEDED");
   }
 
-  close(): void { this.db.close(); }
+  close(): void {
+    try { this.db.close(); }
+    catch (error) {
+      const previous = this.writeFailure ?? this.lastFailure;
+      if (previous) {
+        this.writeFailure = new LocalStorageError(previous, "sqlite", "close", [{ phase: "close", error }]);
+        throw this.writeFailure;
+      }
+      throw this.recordFailure(error, "close", [], true);
+    }
+  }
 
   private createSchema(): void {
     this.db.exec(`
@@ -1102,12 +1350,7 @@ export class SqliteIndexerStorage implements StorageAdapter {
     ensureQueryProjectionColumns(this.db);
   }
 
-  private syncAssets(assets: SerializedEngineSnapshot["indexedAssets"]): number {
-    const desired = new Set<string>();
-    for (const asset of assets) {
-      if (desired.has(asset.assetId)) throw new Error("DUPLICATE_INDEXED_ASSET_ID");
-      desired.add(asset.assetId);
-    }
+  private syncAssets(assets: SerializedEngineSnapshot["indexedAssets"], desired: ReadonlySet<string>, state:ProtocolState, notify:(id:string)=>void): number {
     let changes = this.deleteMissingSingleProjectionKeys(
       { table: "assets", column: "asset_id" },
       (assetId) => desired.has(assetId),
@@ -1127,20 +1370,21 @@ export class SqliteIndexerStorage implements StorageAdapter {
         OR assets.total_supply IS NOT excluded.total_supply
         OR assets.record_json IS NOT excluded.record_json
     `);
+    const put = projectedUpsert(this.db, upsert, "assets", key => state.assetsById.get(key)?.name, notify);
     for (const asset of assets) {
-      changes += Number(upsert.run(
+      changes += put(
         asset.assetId,
         asset.name,
         asset.locator.blockHeight,
         asset.locator.txIndex,
         asset.totalSupply,
         encode(asset),
-      ).changes);
+      );
     }
     return changes;
   }
 
-  private syncCanonicalNames(names: ReadonlyMap<string, string>): number {
+  private syncCanonicalNames(names: ReadonlyMap<string, string>, notify:(id:string)=>void): number {
     let changes = this.deleteMissingSingleProjectionKeys(
       { table: "canonical_names", column: "name" },
       (name) => names.has(name),
@@ -1150,11 +1394,12 @@ export class SqliteIndexerStorage implements StorageAdapter {
       ON CONFLICT(name) DO UPDATE SET asset_id = excluded.asset_id
       WHERE canonical_names.asset_id IS NOT excluded.asset_id
     `);
-    for (const [name, assetId] of names) changes += Number(upsert.run(name, assetId).changes);
+    const put = projectedUpsert(this.db, upsert, "canonical_names", key => names.get(key), key => notify(names.get(key)!));
+    for (const [name, assetId] of names) changes += put(name, assetId);
     return changes;
   }
 
-  private syncLocators(locators: ReadonlyMap<string, string>): number {
+  private syncLocators(locators: ReadonlyMap<string, string>, notify:(id:string)=>void): number {
     let changes = this.deleteMissingSingleProjectionKeys(
       { table: "locators", column: "locator_key" },
       (locator) => locators.has(locator),
@@ -1164,7 +1409,8 @@ export class SqliteIndexerStorage implements StorageAdapter {
       ON CONFLICT(locator_key) DO UPDATE SET asset_id = excluded.asset_id
       WHERE locators.asset_id IS NOT excluded.asset_id
     `);
-    for (const [locator, assetId] of locators) changes += Number(upsert.run(locator, assetId).changes);
+    const put = projectedUpsert(this.db, upsert, "locators", key => locators.get(key), key => notify(locators.get(key)!));
+    for (const [locator, assetId] of locators) changes += put(locator, assetId);
     return changes;
   }
 
@@ -1289,28 +1535,49 @@ export class SqliteIndexerStorage implements StorageAdapter {
     return changes;
   }
 
-  private verifyManifestIdentity(): void {
-    if (!this.readOnly && !this.legacySchema) {
+  private assertAgentKeyHead():void {
+    const s=this.options.agentKey!;
+    const row=this.db.prepare(`SELECT (SELECT value FROM metadata WHERE key='schema_version') version,
+      (SELECT value FROM metadata WHERE key='canonical_height') height,(SELECT value FROM metadata WHERE key='canonical_block_hash') hash,
+      (SELECT value FROM metadata WHERE key='state_hash') state,(SELECT value FROM metadata WHERE key='agent_key_verified_head') proof`).get()!;
+    if(row.version==="3"){
+      if(row.proof!==JSON.stringify([s.activationHeight,s.protocolManifestSha256,Number(row.height),row.hash||null,row.state]))
+        throw Error("AGENT_KEY_HISTORY_REPLAY_REQUIRED");
+    } else if(row.height!==null && Number(row.height)>=this.options.activationHeight && Number(row.height)>=s.activationHeight)throw Error("AGENT_KEY_HISTORY_REPLAY_REQUIRED");
+  }
+
+  private verifyManifestIdentity(initialize = true): void {
+    if (initialize && !this.readOnly && !this.legacySchema) {
       const insert = this.db.prepare("INSERT OR IGNORE INTO metadata(key, value) VALUES(?, ?)");
       insert.run("schema_version", DATABASE_SCHEMA_VERSION.toString());
       insert.run("network", this.options.network);
       insert.run("activation_height", this.options.activationHeight.toString());
     }
-    if (this.metadata("schema_version") !== (this.legacySchema ? '1' : DATABASE_SCHEMA_VERSION.toString())) throw new Error("SQLITE_SCHEMA_VERSION_MISMATCH");
+    const version=this.metadata("schema_version");
+    if(version!==(this.legacySchema?'1':DATABASE_SCHEMA_VERSION.toString()) && !(version==="3"&&this.options.agentKey))throw Error("SQLITE_SCHEMA_VERSION_MISMATCH");
     if (this.metadata("network") !== this.options.network) throw new Error("SQLITE_NETWORK_MISMATCH");
     if (this.metadata("activation_height") !== this.options.activationHeight.toString()) throw new Error("SQLITE_ACTIVATION_HEIGHT_MISMATCH");
-    if (this.options.runtimeIdentity !== undefined) {
-      const identity = this.metadata("reference_runtime_identity");
-      if (identity === null && !this.readOnly
-        && !this.db.prepare("SELECT 1 FROM snapshots LIMIT 1").get()) {
-        this.db.prepare("INSERT INTO metadata(key, value) VALUES('reference_runtime_identity', ?)").run(this.options.runtimeIdentity);
-      } else if (identity !== this.options.runtimeIdentity) {
-        throw new Error("SQLITE_RUNTIME_IDENTITY_MISMATCH");
-      }
-    }
     const persistedRetentionDepth = this.metadata("rollback_retention_depth");
     if (persistedRetentionDepth !== null && persistedRetentionDepth !== this.options.rollbackRetentionDepth.toString()) {
       throw new Error("SQLITE_ROLLBACK_RETENTION_DEPTH_MISMATCH");
+    }
+    if (this.options.runtimeIdentity !== undefined) {
+      const identity = this.metadata("reference_runtime_identity");
+      const expected = this.options.runtimeIdentity;
+      if (identity === null && initialize && !this.readOnly && !this.legacySchema
+        && !this.db.prepare("SELECT 1 FROM snapshots LIMIT 1").get()) {
+        this.db.prepare("INSERT INTO metadata(key, value) VALUES('reference_runtime_identity', ?)").run(expected);
+      } else if (identity !== expected) {
+        const height = this.metadata("canonical_height");
+        const start = Math.min(this.options.deliveryActivationHeight ?? Infinity, this.options.agentKey?.activationHeight ?? Infinity);
+        // Only an exact pre-activation identity can advance to its own schedule.
+        if (!initialize || this.readOnly || !this.options.previousRuntimeIdentity || identity !== this.options.previousRuntimeIdentity
+          || !Number.isSafeInteger(start) || height === null || !/^(0|[1-9][0-9]*)$/.test(height) || !Number.isSafeInteger(Number(height)) || Number(height) >= start) {
+          throw new Error("SQLITE_RUNTIME_IDENTITY_MISMATCH");
+        }
+        this.db.prepare("UPDATE metadata SET value=? WHERE key='reference_runtime_identity' AND value=?").run(expected, identity);
+        if (this.metadata("reference_runtime_identity") !== expected) throw new Error("SQLITE_RUNTIME_IDENTITY_MISMATCH");
+      }
     }
   }
 
@@ -1405,14 +1672,39 @@ export class SqliteIndexerStorage implements StorageAdapter {
     return row?.value ?? null;
   }
 
-  private transaction(action: () => void): void {
-    this.requireWritable();
-    this.db.exec("BEGIN IMMEDIATE");
-    try { action(); this.db.exec("COMMIT"); }
-    catch (error) { this.db.exec("ROLLBACK"); throw error; }
+  private transaction<T>(action: () => T, readOnly = false): T {
+    if (!readOnly) this.requireWritable();
+    try { this.db.exec(readOnly ? "BEGIN" : "BEGIN IMMEDIATE"); }
+    catch (error) { throw this.recordFailure(error, "transaction.begin"); }
+    let phase = readOnly ? "transaction.read" : "transaction.write";
+    try {
+      const result = action();
+      phase = "transaction.commit";
+      this.db.exec("COMMIT");
+      this.lastFailure = null;
+      return result;
+    } catch (error) {
+      const secondary: LocalStorageSecondaryError[] = [];
+      try { this.db.exec("ROLLBACK"); }
+      catch (rollbackError) { secondary.push({ phase: "transaction.rollback", error: rollbackError }); }
+      throw this.recordFailure(error, phase, secondary, phase === "transaction.commit" || secondary.length > 0);
+    }
+  }
+
+  private recordFailure(error: unknown, phase: string, secondary: readonly LocalStorageSecondaryError[] = [], uncertain = false): LocalStorageError {
+    if (this.writeFailure) return this.writeFailure;
+    const failure = new LocalStorageError(error, "sqlite", phase, secondary);
+    this.lastFailure = failure;
+    // COMMIT may have succeeded even when its acknowledgement was lost. Core's
+    // old in-memory rollback/failure snapshot must never overwrite that commit.
+    // Conversely a fatal BEGIN-before-start or successfully rolled-back write
+    // has a known old commit: retain the original durable HALTED-save path.
+    if (!this.readOnly && (uncertain || retryableLocalStorageCode(failure) !== null)) this.writeFailure = failure;
+    return failure;
   }
 
   private requireWritable(): void {
     if (this.readOnly) throw new Error("READ_ONLY_STORAGE");
+    if (this.writeFailure) throw this.writeFailure;
   }
 }

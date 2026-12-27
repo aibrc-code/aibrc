@@ -31,7 +31,7 @@ Writing “AIBRC” somewhere in a transaction does not authorize an asset trans
 
 `OP_RETURN → minimal data push → AIBR header → one instruction`.
 
-No marker means no AIBRC state change. Two or more recognized markers make the AIBRC effects of the transaction a no-op with `DUPLICATE_STATE_INSTRUCTION`. Recognizable malformed markers participate in duplicate counting: an interpreter must not discard one and then accept another. See [§2 of the specification](../spec/AIBRC_PROTOCOL_V0.25.md) and the [public extractor](../packages/protocol/src/op-return.ts).
+Check all inputs for delivery outputs even when there is no marker. On the ordinary path, consumed delivery units return to the original owner before the ordinary instruction is evaluated. Two or more recognized markers make the instruction a no-op with `DUPLICATE_STATE_INSTRUCTION`. Recognizable malformed markers participate in duplicate counting: an interpreter must not discard one and then accept another. See [§2 of the specification](../spec/AIBRC_PROTOCOL_V0.25.md) and the [public extractor](../packages/protocol/src/op-return.ts).
 
 The first nine payload bytes are:
 
@@ -110,7 +110,7 @@ Raw payload
 Deploy fields
   ↓ check transaction context and pre-state
   ├─ Valid → asset, name and initial balance created
-  └─ Invalid → NO_OP; protocol state unchanged
+  └─ Invalid → NO_OP; any ordinary delivery returns still stand
 ```
 
 ## Transfer: several allocations of one asset
@@ -164,7 +164,7 @@ Debit total; apply receiver credits
 
 A BTC output value is not an AIBRC amount. Satoshis assigned to an output belong to the Bitcoin transaction; base units assigned by Transfer belong to the protocol instruction. An interface should explain both without substituting one for the other.
 
-## Invalid instructions: no state effect, a clear explanation
+## Invalid instructions: no instruction effect, a clear explanation
 
 ### Deterministic rejection · Live
 
@@ -178,7 +178,7 @@ Bitcoin confirmation records the transaction; a valid AIBRC instruction determin
 
 | Condition | Protocol outcome | Meaning for an integration |
 | --- | --- | --- |
-| No AIBRC marker | NO_OP / NOT_AIBRC | An ordinary BTC transaction does not automatically move protocol assets |
+| No AIBRC marker | NO_OP / NOT_AIBRC | Check for spent delivery outputs even without a marker |
 | Wrong network | NO_OP / UNKNOWN_NETWORK | Do not apply state across networks |
 | Malformed amount or boundary | NO_OP / corresponding format code | Do not partially allocate |
 | Unsupported script or sighash | NO_OP / corresponding authority code | A valid BTC spend need not satisfy AIBRC authorization |
@@ -195,4 +195,4 @@ Splitting belongs to construction and explicit authorization. A builder cannot s
 
 ## Where extensions belong
 
-Delegation, multi-asset transfers, locks, bindings, attestations, checkpoints and conditional transfers are not current Deploy/Transfer semantics. Their purposes, format directions, validity rules, state effects and open questions are in the [proposal directory](../proposals/README.md). A reserved opcode band alone creates none of those capabilities.
+Wire version 2 supports [Agent Key authorization](../proposals/AIP-0001-delegation-v1.md). Wire version 3 supports [delivery outputs](../proposals/AIP-0009-delivery-output.md) through CREATE and MOVE. Multi-asset transfers, locks, bindings, attestations, checkpoints and conditional transfers remain proposals. Their purposes, format directions, validity rules, state effects and open questions are in the [proposal directory](../proposals/README.md). A reserved opcode band alone creates none of those capabilities.

@@ -12,7 +12,8 @@ the rules that determine whether its asset was delivered.
 | --- | --- |
 | Current foundation | Public AIBRC asset and account rules, R1 calculations, X1 external references and the specific AIBRC–BTC collaborative exchange example |
 | Application direction | Shared quote discovery, protocol-specific validation and controlled online RFQ workflows |
-| Proposed / Research | Native Agent Key, general cross-protocol conditional settlement and long-lived unattended offers |
+| Live authorization | Native Agent Key for AIBRC assets |
+| Proposed / Research | General cross-protocol conditional settlement and long-lived unattended offers |
 
 ## Why it matters
 
@@ -90,7 +91,7 @@ useful discovery and preparation tools before it supports autonomous execution.
 ## Where it can lead
 
 Shared quote discovery can grow into controlled online execution across supported protocols. Native
-[Agent Key](../../proposals/AIP-0001-delegation-v1.md) develops bounded outgoing authority, while
+[Agent Key](../../proposals/AIP-0001-delegation-v1.md) supports bounded outgoing transfers, while
 [conditional settlement](../../proposals/AIP-0007-conditional.md) develops the conditions linking payment
 and delivery. Together with protocol-specific adapters, those directions can support more autonomous
 providers and Agents purchasing services from one another.
@@ -103,7 +104,7 @@ balance and receiver checks. BRC-20 transfer inscriptions have first-transfer se
 as reusable order credentials. The AIBRC–BTC example does not establish general BRC-20/Runes delivery.
 
 A signing component must check the exact transaction, current inventory and signature coverage. Native
-Agent Key's outgoing allowance would bound spending; it would not establish profitability, reserve
+Agent Key authorization bounds spending. It does not establish profitability, reserve
 inventory or enforce the return of exchange proceeds. A provider must define those application controls
 and its response to expired quotes, partial results and price changes.
 

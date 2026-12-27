@@ -1,66 +1,22 @@
 import { Buffer } from "buffer";
 import { sha256Bytes } from "./hash.js";
+import {
+  MAX_ALLOCATIONS, MAX_PROTOCOL_PAYLOAD_BYTES, MAX_U128, NetworkId,
+  ProtocolError, WIRE_VERSION, COMPAT_PAYLOAD_BYTES, assertUInt, assertBodyLength,
+  decodeVarUint, encodeU128, encodeVarUint, envelope, isCanonicalHex, isOpReturnScript,
+  normalizedHex, parseEnvelopeHeader, taggedHash, type ReasonCode,
+} from "./wire.js";
+import { applyAllocationBalances, balanceKey, validateAuthorization } from "./transfer-state.js";
+import { canonicalStateFields } from "./state-fields.js";
 
-export { Buffer } from "buffer";
-
-export const MAGIC = Buffer.from("41494252", "hex");
-export const WIRE_VERSION = 1;
-export const HEADER_LENGTH = 9;
-export const MAX_AIBRC_PAYLOAD_BYTES = 480;
-export const MAX_PROTOCOL_PAYLOAD_BYTES = MAX_AIBRC_PAYLOAD_BYTES;
-export const COMPAT_PAYLOAD_BYTES = 80;
-export const MAX_ALLOCATIONS = 25;
-export const MAX_U128 = (1n << 128n) - 1n;
-
-export enum NetworkId {
-  MAINNET = 0,
-  TESTNET = 1,
-  SIGNET = 2,
-  REGTEST = 3,
-}
+export {
+  MAGIC, WIRE_VERSION, HEADER_LENGTH, MAX_AIBRC_PAYLOAD_BYTES, MAX_PROTOCOL_PAYLOAD_BYTES,
+  COMPAT_PAYLOAD_BYTES, MAX_ALLOCATIONS, MAX_U128, NetworkId, ProtocolError, type ReasonCode,
+} from "./wire.js";
 
 export enum Opcode {
   DEPLOY = 1,
   TRANSFER = 2,
-}
-
-export type ReasonCode =
-  | "VALID"
-  | "NOT_AIBRC"
-  | "NON_MINIMAL_PUSH"
-  | "PUSH_LENGTH_MISMATCH"
-  | "TRAILING_SCRIPT_OPERATION"
-  | "TRUNCATED_PAYLOAD"
-  | "PAYLOAD_TOO_LARGE"
-  | "LENGTH_MISMATCH"
-  | "UNKNOWN_NETWORK"
-  | "UNKNOWN_VERSION"
-  | "UNKNOWN_OPCODE"
-  | "DUPLICATE_STATE_INSTRUCTION"
-  | "NAME_POLICY_CONTEXT_REQUIRED"
-  | "INVALID_NAME_POLICY"
-  | "INVALID_NAME"
-  | "DUPLICATE_NAME"
-  | "ZERO_SUPPLY"
-  | "INVALID_AUTH_INPUT"
-  | "INVALID_OWNER_OUTPUT"
-  | "INVALID_RECEIVER_OUTPUT"
-  | "RECEIVER_OUTPUT_INDEX_OUT_OF_RANGE"
-  | "UNSUPPORTED_SCRIPT"
-  | "UNSUPPORTED_SIGHASH"
-  | "UNKNOWN_ASSET"
-  | "ZERO_AMOUNT"
-  | "EMPTY_ALLOCATIONS"
-  | "TOO_MANY_ALLOCATIONS"
-  | "NON_CANONICAL_INTEGER"
-  | "U128_OVERFLOW"
-  | "INSUFFICIENT_BALANCE";
-
-export class ProtocolError extends Error {
-  constructor(public readonly reason: ReasonCode) {
-    super(reason);
-    this.name = "ProtocolError";
-  }
 }
 
 export interface DeployInstruction {
@@ -191,99 +147,9 @@ export function createProtocolState(): ProtocolState {
   };
 }
 
-function assertUInt(value: number, max: number, reason: ReasonCode): void {
-  if (!Number.isInteger(value) || value < 0 || value > max) throw new ProtocolError(reason);
-}
-
-function encodeU128(value: bigint): Buffer {
-  if (value < 0n || value > MAX_U128) throw new ProtocolError("U128_OVERFLOW");
-  return Buffer.from(value.toString(16).padStart(32, "0"), "hex");
-}
-
 function decodeU128(buffer: Buffer, offset: number): bigint {
   if (offset + 16 > buffer.length) throw new ProtocolError("TRUNCATED_PAYLOAD");
   return BigInt(`0x${buffer.subarray(offset, offset + 16).toString("hex")}`);
-}
-
-function encodeVarUint(value: bigint, max: bigint, overflowReason: ReasonCode = "U128_OVERFLOW"): Buffer {
-  if (value < 0n || value > max) throw new ProtocolError(overflowReason);
-  const bytes: number[] = [];
-  let remaining = value;
-  do {
-    let byte = Number(remaining & 0x7fn);
-    remaining >>= 7n;
-    if (remaining !== 0n) byte |= 0x80;
-    bytes.push(byte);
-  } while (remaining !== 0n);
-  return Buffer.from(bytes);
-}
-
-function decodeVarUint(
-  buffer: Buffer,
-  offset: number,
-  max: bigint,
-  overflowReason: ReasonCode = "U128_OVERFLOW",
-): { value: bigint; nextOffset: number } {
-  let value = 0n;
-  let shift = 0n;
-  let cursor = offset;
-  for (;;) {
-    if (cursor >= buffer.length) throw new ProtocolError("TRUNCATED_PAYLOAD");
-    const byte = buffer[cursor]!;
-    const low = BigInt(byte & 0x7f);
-    if (shift >= 128n && low !== 0n) throw new ProtocolError(overflowReason);
-    value |= low << shift;
-    cursor += 1;
-    if ((byte & 0x80) === 0) {
-      if (cursor - offset > 1 && low === 0n) throw new ProtocolError("NON_CANONICAL_INTEGER");
-      if (value > max) throw new ProtocolError(overflowReason);
-      return { value, nextOffset: cursor };
-    }
-    shift += 7n;
-    if (shift > 133n) throw new ProtocolError(overflowReason);
-  }
-}
-
-function envelope(network: NetworkId, opcode: Opcode, body: Buffer): Buffer {
-  if (!Object.values(NetworkId).includes(network)) throw new ProtocolError("UNKNOWN_NETWORK");
-  const totalLength = HEADER_LENGTH + body.length;
-  if (totalLength > MAX_PROTOCOL_PAYLOAD_BYTES) throw new ProtocolError("PAYLOAD_TOO_LARGE");
-  const header = Buffer.alloc(HEADER_LENGTH);
-  MAGIC.copy(header, 0);
-  header.writeUInt8(WIRE_VERSION, 4);
-  header.writeUInt8(network, 5);
-  header.writeUInt8(opcode, 6);
-  header.writeUInt16BE(body.length, 7);
-  return Buffer.concat([header, body]);
-}
-
-interface ParsedEnvelope {
-  version: number;
-  network: NetworkId;
-  opcode: number;
-  declaredBodyLength: number;
-  body: Buffer;
-}
-
-function parseEnvelopeHeader(payload: Buffer): ParsedEnvelope {
-  if (payload.length < 4 || !payload.subarray(0, 4).equals(MAGIC)) throw new ProtocolError("NOT_AIBRC");
-  if (payload.length < HEADER_LENGTH) throw new ProtocolError("TRUNCATED_PAYLOAD");
-  if (payload.length > MAX_PROTOCOL_PAYLOAD_BYTES) throw new ProtocolError("PAYLOAD_TOO_LARGE");
-  const version = payload.readUInt8(4);
-  const network = payload.readUInt8(5);
-  const opcode = payload.readUInt8(6);
-  if (network > NetworkId.REGTEST) throw new ProtocolError("UNKNOWN_NETWORK");
-  return {
-    version,
-    network,
-    opcode,
-    declaredBodyLength: payload.readUInt16BE(7),
-    body: payload.subarray(HEADER_LENGTH),
-  };
-}
-
-function assertBodyLength(parsed: ParsedEnvelope): void {
-  if (parsed.declaredBodyLength !== parsed.body.length) throw new ProtocolError("LENGTH_MISMATCH");
 }
 
 export function isCanonicalNameByte(byte: number): boolean {
@@ -504,18 +370,6 @@ export function classifyProtocolPayload(
   }
 }
 
-function taggedHash(tag: string, message: Buffer): string {
-  const tagHash = sha256Bytes(Buffer.from(tag, "utf8"));
-  return sha256Bytes(tagHash, tagHash, message).toString("hex");
-}
-
-function normalizedHex(hex: string, bytes?: number): Buffer {
-  if (!/^[0-9a-fA-F]+$/.test(hex) || hex.length % 2 !== 0 || (bytes !== undefined && hex.length !== bytes * 2)) {
-    throw new ProtocolError("TRUNCATED_PAYLOAD");
-  }
-  return Buffer.from(hex, "hex");
-}
-
 export function decodeTxidDisplayBytes(txid: string): Buffer {
   return normalizedHex(txid, 32);
 }
@@ -528,10 +382,6 @@ export function encodeTxidDisplayBytes(bytes: Buffer): RpcTxid {
 export function classifyPayloadProfile(payload: Buffer): "COMPATIBILITY" | "EXTENDED" {
   if (payload.length > MAX_PROTOCOL_PAYLOAD_BYTES) throw new ProtocolError("PAYLOAD_TOO_LARGE");
   return payload.length <= COMPAT_PAYLOAD_BYTES ? "COMPATIBILITY" : "EXTENDED";
-}
-
-function isCanonicalHex(hex: string): boolean {
-  return /^[0-9a-fA-F]+$/.test(hex) && hex.length % 2 === 0;
 }
 
 export function deriveAssetId(input: {
@@ -561,10 +411,6 @@ export function deriveAccountKey(scriptPubKeyHex: string): string {
 
 function locatorKey(locator: AssetLocator): string {
   return `${locator.blockHeight}:${locator.txIndex}`;
-}
-
-function balanceKey(assetId: string, accountKey: string): string {
-  return `${assetId}:${accountKey}`;
 }
 
 export function classifyScriptPubKey(scriptPubKeyHex: string): "P2TR" | "P2WPKH" | "UNSUPPORTED" {
@@ -608,19 +454,6 @@ export function deriveInputSighashType(witnessHex: readonly string[], prevoutScr
   }
   const signature = Buffer.from(witnessHex[0] ?? "", "hex");
   return signature.length >= 2 ? signature[signature.length - 1]! : UNSUPPORTED_INPUT_SIGHASH;
-}
-
-function isOpReturnScript(scriptPubKeyHex: string): boolean {
-  return isCanonicalHex(scriptPubKeyHex) && Buffer.from(scriptPubKeyHex, "hex")[0] === 0x6a;
-}
-
-function validateAuthorization(input: TxInputContext | undefined): ReasonCode {
-  if (!input) return "INVALID_AUTH_INPUT";
-  const scriptType = classifyScriptPubKey(input.prevoutScriptPubKeyHex);
-  if (scriptType === "UNSUPPORTED") return "UNSUPPORTED_SCRIPT";
-  if (scriptType === "P2TR" && (input.sighashType === 0x00 || input.sighashType === 0x01)) return "VALID";
-  if (scriptType === "P2WPKH" && input.sighashType === 0x01) return "VALID";
-  return "UNSUPPORTED_SIGHASH";
 }
 
 function instructionHasCanonicalName(instruction: DeployInstruction, namePolicy: NamePolicyContext): boolean {
@@ -722,50 +555,12 @@ export function applyTransfer(instruction: TransferInstruction, tx: TransactionC
   if (reason !== "VALID") return { status: "NO_OP", reason };
   const assetId = state.assetIdByLocator.get(locatorKey(instruction.assetLocator))!;
   const senderAccount = deriveAccountKey(tx.inputs[instruction.authInputIndex]!.prevoutScriptPubKeyHex);
-  const senderKey = balanceKey(assetId, senderAccount);
-  const total = instruction.allocations.reduce((sum, allocation) => sum + allocation.amount, 0n);
-  const deltas = new Map<string, bigint>([[senderKey, -total]]);
-  for (const allocation of instruction.allocations) {
-    const account = deriveAccountKey(tx.outputs[allocation.receiverOutputIndex]!.scriptPubKeyHex);
-    const key = balanceKey(assetId, account);
-    deltas.set(key, (deltas.get(key) ?? 0n) + allocation.amount);
-  }
-  for (const [key, delta] of deltas) {
-    const next = (state.balances.get(key) ?? 0n) + delta;
-    if (next === 0n) state.balances.delete(key);
-    else state.balances.set(key, next);
-  }
+  applyAllocationBalances(state, assetId, senderAccount, instruction.allocations, tx.outputs);
   return { status: "APPLIED", reason: "VALID", assetId };
 }
 
 export function serializeCanonicalState(state: ProtocolState): Buffer {
-  const compareStrings = (left: string, right: string) => left < right ? -1 : left > right ? 1 : 0;
-  const compareCanonicalNames = (left: string, right: string) => Buffer.compare(Buffer.from(left, "utf8"), Buffer.from(right, "utf8"));
-  const compareLocators = ([left]: [string, string], [right]: [string, string]) => {
-    const [leftHeight, leftIndex] = left.split(":").map(Number) as [number, number];
-    const [rightHeight, rightIndex] = right.split(":").map(Number) as [number, number];
-    return leftHeight - rightHeight || leftIndex - rightIndex;
-  };
-  const canonical = {
-    assets: [...state.assetsById.values()]
-      .sort((left, right) => compareStrings(left.assetId, right.assetId))
-      .map((asset) => ({
-        assetId: asset.assetId,
-        name: asset.name,
-        network: asset.network,
-        totalSupply: asset.totalSupply.toString(),
-        deployTxid: asset.deployTxid,
-        ownerOutputIndex: asset.ownerOutputIndex,
-        locator: [asset.locator.blockHeight, asset.locator.txIndex],
-      })),
-    names: [...state.assetIdByName.entries()].sort(([left], [right]) => compareCanonicalNames(left, right)),
-    locators: [...state.assetIdByLocator.entries()].sort(compareLocators),
-    balances: [...state.balances.entries()]
-      .filter(([, balance]) => balance > 0n)
-      .sort(([left], [right]) => compareStrings(left, right))
-      .map(([key, balance]) => [key, balance.toString()]),
-  };
-  return Buffer.from(JSON.stringify(canonical), "utf8");
+  return Buffer.from(JSON.stringify(canonicalStateFields(state)), "utf8");
 }
 
 export function deriveStateHash(state: ProtocolState): string {
@@ -773,3 +568,8 @@ export function deriveStateHash(state: ProtocolState): string {
 }
 
 export * from "./op-return.js";
+export * from "./agent-key.js";
+export { validateAuthorization } from "./transfer-state.js";
+
+export { Buffer } from "buffer";
+export * from "./delivery.js";

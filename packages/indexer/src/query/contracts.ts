@@ -63,6 +63,17 @@ export interface TransferContract {
   readonly allocations: readonly TransferAllocationContract[];
 }
 
+/** Original AIP-0009 CREATE. Not an ordinary incoming transfer. */
+export interface DeliveryCreationContract {
+  readonly txidDisplayBytes: string;
+  readonly blockHeight: number;
+  readonly txIndex: number;
+  readonly assetId: string;
+  readonly status: 'APPLIED';
+  readonly deliveryVout: number;
+  readonly allocations: readonly TransferAllocationContract[];
+}
+
 export interface TransferQuery {
   readonly assetId?: string;
   readonly accountKey?: string;

@@ -82,6 +82,8 @@ nav:
       - Checkpoint: proposals/AIP-0006-checkpoint.md
       - Conditional: proposals/AIP-0007-conditional.md
       - Verification reward: proposals/AIP-0008-verification-reward.md
+      - Delivery outputs: proposals/AIP-0009-delivery-output.md
+      - Indexer execution layer (EVM): proposals/AIP-0010-indexer-execution.md
       - Merkle reference: merkle/STATE_PROOF_REFERENCE.md
   - Repository:
       - Trust model: TRUST_MODEL.md

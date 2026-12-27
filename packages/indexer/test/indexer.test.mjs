@@ -42,6 +42,8 @@ function cliWithReleaseFixture(directory, genesisHeight) {
   symlinkSync(protocolPackage, join(dependencyScope, 'protocol'), 'junction');
   const entry = join(fixture, 'cli.mjs');
   copyFileSync(cli, entry);
+  const record = join(dirname(cli), 'aibrc-activation.json');
+  if (existsSync(record)) copyFileSync(record, join(fixture, 'aibrc-activation.json'));
   const release = JSON.parse(readFileSync(join(dirname(cli), 'release.json'), 'utf8'));
   writeFileSync(join(fixture, 'release.json'), JSON.stringify({ ...release, genesisHeight }));
   return entry;
