@@ -37,6 +37,7 @@ nav:
       - Transfer: sign/index.md
   - Protocol:
       - Overview: docs/00-overview.md
+      - Protocol milestones: docs/milestones.md
       - Introduction: docs/01-introduction.md
       - AI Inscription and accounts: docs/02-protocol-model.md
       - Instructions: docs/03-instructions.md

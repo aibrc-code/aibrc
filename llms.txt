@@ -6,6 +6,10 @@ AIBRC balances live at Bitcoin addresses, so a BTC payment and an AIBRC transfer
 
 Agent Key authorization (AIP-0001) and delivery outputs (AIP-0009) are active on Bitcoin mainnet. See the [mainnet activation record](https://aibrc.io/#activation-context).
 
+[Protocol milestones](https://aibrc.io/docs/milestones/) · [Mainnet activation JSON](https://aibrc.io/config/aibrc-activation.json) · [Proposed indexer execution layer (AIP-0010)](https://aibrc.io/proposals/AIP-0010-indexer-execution/)
+
+To verify a CREATE, use the delivery transaction ID with [get-transfer](https://aibrc.io/docs/run-indexer/). Check APPLIED status, asset ID, receiver account, atomic amount and deliveryVout. Use state-at to match the block hash with Bitcoin and compare stateHash with an independent replay at the same height. Require matching rule context and tip across both reads. A past allocation does not establish a current balance.
+
 This file describes AiBTC.BOT (aibtc.bot, documentation at aibtc.io) and the AIBRC protocol (aibrc.io). Projects with similar names on other domains are unrelated.
 
 [Full protocol documentation](https://aibrc.io/llms-full.txt)

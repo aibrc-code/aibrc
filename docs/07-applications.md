@@ -136,7 +136,7 @@ version path with the **15 future-topic directions** and their proposal entry po
 | Stage | What an Agent can work with | Who authorizes the action |
 | --- | --- | --- |
 | Current tools | Read-only public API/MCP inputs and local R1 calculations; prepare a trade, LP adjustment, payment or distribution | The user reviews and signs through the relevant application or wallet |
-| Future application authorization | An application-defined mandate for actions, assets, budgets, recipients and expiry | The application's executor checks the mandate and the Agent's working credential |
+| Proposed application spending mandates | An application-defined mandate for actions, assets, budgets, recipients and expiry | The application's executor checks the mandate and the Agent's working credential |
 | Agent Key authorization, active on mainnet (v4.3) | A native grant for one asset, a cumulative allowance, valid block heights and confirmed revocation | The Agent signs with its own working key; shared protocol rules check the exact grant |
 
 These stages have different scopes. Application LP positions and native BTC wallets need the authority
@@ -179,7 +179,7 @@ and a real-world right needs an identifiable issuer and enforceable terms.
 | [01 · Wallets and Asset Management](applications/01-wallets.md) | Live components | Explain an exact transfer before the user signs |
 | [02 · Indexers, Explorers and Data Services](applications/02-indexers.md) | Live components | Return a result with its canonical-chain and rule context |
 | [03 · Payments, Distribution and Stable-Value Assets](applications/03-payments.md) | Live payments; Proposed multi-asset; Research stable finance | Reconcile a single-asset distribution without double payment |
-| [04 · Bounded Agent Assistants](applications/04-delegated-agents.md) | Current read/calculation tools; future application authorization; live Agent Key authorization | Prepare a specific service payment for user approval |
+| [04 · Bounded Agent Assistants](applications/04-delegated-agents.md) | Current read/calculation tools; proposed application spending mandates; live Agent Key authorization | Prepare a specific service payment for user approval |
 | [05 · Task Markets and Verifiable Receipts](applications/05-task-markets.md) | Application products to build; Proposed protocol receipts | Link a paid task to its delivery, acceptance and payment records |
 | [06 · Bitcoin Resident Agent](applications/06-resident-agent.md) | Research | Operate one paid service with an explainable budget and handover |
 | [07 · DAO and Community Treasuries](applications/07-treasuries.md) | Research | Compare approved budgets, transfers and delivery records |

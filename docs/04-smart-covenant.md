@@ -245,7 +245,7 @@ revocation becomes effective.
   relationship; an adapter supplies external lookups, code and interface checks, eligibility and execution.
   Cross-chain asset movement and settlement require their own arrangements. Bitcoin Core validates Bitcoin
   transactions while metaprotocol implementations interpret the asset rules.
-- **Authority scope:** current public API and MCP tools are read-only. Application authorization and native
+- **Authority scope:** public market queries over the API and hosted MCP are read-only. Application authorization and native
   Agent Key govern different state and asset scopes. The specified first grant version uses a total allowance and
   leaves funds in the owner's balance; a valid remaining grant can cover later deposits. Periodic budgets,
   recipient restrictions and control of LP positions or native BTC require separately defined authority.

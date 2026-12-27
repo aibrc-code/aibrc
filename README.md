@@ -381,6 +381,8 @@ npm install ./aibrc-protocol-0.25.0.tgz
 
 ## Activation context
 
+[Protocol milestones](docs/milestones.md) lists the mainnet rules by Bitcoin block and explains how to check a past allocation.
+
 The mainnet activation record is stored in this repository at `config/aibrc-activation.json`. Its SHA-256 is `0a8b6068867267cefedf264a4db41d292a24df85c32d93c12f35919d427b335f`. Verify the file against this digest, then read `k1` for Agent Key (AIP-0001) and `k9` for delivery outputs (AIP-0009) from the record.
 
 Every AIBRC state belongs to a Bitcoin network and a published rule context.

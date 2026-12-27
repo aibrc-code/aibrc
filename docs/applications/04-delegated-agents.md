@@ -54,7 +54,7 @@ The stages of authority are:
 | Stage | Authority | Useful outcome |
 | --- | --- | --- |
 | Current tools and user approval | Public API/MCP reads and [local R1 calculations](../../reference/r1/README.md); the user signs the action in an application or wallet | Explain a purchase, trade or LP adjustment and prepare it for review |
-| Future application authorization | An application-defined mandate checked at execution, using an Agent's working credential | Repeat specified actions within the application's budget and other agreed limits |
+| Proposed application spending mandates | An application-defined mandate checked at execution, using an Agent's working credential | Repeat specified actions within the application's budget and other agreed limits |
 | Agent Key authorization · Live | A native grant for one AIBRC asset, a cumulative allowance, valid heights and confirmed revocation; the Agent signs with its own key | Transfer the specified asset under conditions shared protocol implementations can check |
 
 R1 is the first-generation Smart Covenant rule template. It gives the assistant a public fee calculation

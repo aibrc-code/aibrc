@@ -72,7 +72,13 @@ def page_text(path):
 def render():
     index = (ROOT / "llms.txt").read_text(encoding="utf-8").split("\n\n")
     intro = []
-    for prefix in ("AIBRC balances live at Bitcoin addresses,", "This file describes AiBTC.BOT"):
+    for prefix in (
+        "AIBRC balances live at Bitcoin addresses,",
+        "Agent Key authorization (AIP-0001)",
+        "[Protocol milestones]",
+        "To verify a CREATE,",
+        "This file describes AiBTC.BOT",
+    ):
         matches = [paragraph for paragraph in index if paragraph.startswith(prefix)]
         if len(matches) != 1:
             raise SystemExit(f"llms.txt must contain one paragraph starting with {prefix!r}")
