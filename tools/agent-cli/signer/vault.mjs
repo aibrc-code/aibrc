@@ -1,7 +1,7 @@
 // The agent never receives the signing material. Keep this module in the
 // owner's local signer process. The database also holds the retry journal.
 import { DatabaseSync } from 'node:sqlite';
-import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'node:crypto';
+import { createCipheriv, createDecipheriv, hkdfSync, randomBytes, scryptSync } from 'node:crypto';
 import { closeSync, constants, fstatSync, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import { utils, p2tr, p2wpkh } from '@scure/btc-signer';
@@ -82,6 +82,53 @@ export function initialize(dir,type,pass) {
   } finally {secret.fill(0);key.fill(0);db?.close();}
 }
 
+// Preserve old request rows. A pre-upgrade row has no signed bytes and can
+// only be observed or resolved with a confirmed conflicting owner return.
+function recoverySchema(db) {
+  db.exec(`
+    BEGIN IMMEDIATE;
+    CREATE TABLE IF NOT EXISTS signed_records (
+      kind TEXT, id TEXT, txid TEXT NOT NULL UNIQUE, sealed BLOB NOT NULL,
+      PRIMARY KEY(kind,id)
+    );
+    CREATE TABLE IF NOT EXISTS owner_returns (
+      id TEXT PRIMARY KEY, txid TEXT NOT NULL UNIQUE, intent TEXT NOT NULL,
+      receipt TEXT NOT NULL, payment TEXT, status TEXT NOT NULL, height INTEGER, block_hash TEXT
+    );
+    CREATE TABLE IF NOT EXISTS return_coins (outpoint TEXT PRIMARY KEY, id TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS owner_binding (id INTEGER PRIMARY KEY CHECK(id=1), address TEXT NOT NULL);
+    COMMIT;
+  `);
+}
+
+// Use a separate key and bind the complete journal identity, including the
+// immutable receipt. A stripped TXID alone does not cover witness bytes.
+function material(db,address,materialKey) {
+  function binding(kind,row) {
+    return Buffer.from(JSON.stringify(['agent-retry-v1',address,kind,row.id,row.txid,row.intent,row.receipt,row.payment??null]));
+  }
+  return {
+    save(kind,row,raw) {
+      check(db.isTransaction,'JOURNAL_TRANSACTION_REQUIRED');
+      const iv=randomBytes(12);
+      const cipher=createCipheriv('aes-256-gcm',materialKey,iv);
+      cipher.setAAD(binding(kind,row));
+      const data=Buffer.concat([iv,cipher.update(raw,'hex'),cipher.final(),cipher.getAuthTag()]);
+      db.prepare('INSERT INTO signed_records VALUES (?,?,?,?)').run(kind,row.id,row.txid,data);
+    },
+    original(kind,row) {
+      const data=db.prepare('SELECT sealed FROM signed_records WHERE kind=? AND id=? AND txid=?')
+        .get(kind,row.id,row.txid)?.sealed;
+      check(data,'ORIGINAL_UNAVAILABLE');
+      const decipher=createDecipheriv('aes-256-gcm',materialKey,data.subarray(0,12));
+      decipher.setAAD(binding(kind,row));
+      decipher.setAuthTag(data.subarray(-16));
+      const bytes=Buffer.concat([decipher.update(data.subarray(12,-16)),decipher.final()]);
+      try {return bytes.toString('hex');} finally {bytes.fill(0);}
+    }
+  };
+}
+
 export function openVault(dir,pass) {
   const db = database(dir,false);
   let key, secret, partial;
@@ -96,10 +143,12 @@ export function openVault(dir,pass) {
     const info = identity(secret,row.type);
     check(info.agent.address===row.address,'KEY_ADDRESS_MISMATCH');
     db.prepare('SELECT seq FROM orders LIMIT 1').get();
-    return {db, ...info, sign(tx) {
+    recoverySchema(db);
+    const materialKey=Buffer.from(hkdfSync('sha256',key,row.salt,'aibrc-retry-v1',32));
+    return {db, ...info, ...material(db,row.address,materialKey), sign(tx) {
       check(tx.sign(secret) === tx.inputsLength, 'SIGNING_FAILED');
       tx.finalize();
-    }, close() { secret.fill(0);db.close(); }};
+    }, close() { materialKey.fill(0);secret.fill(0);db.close(); }};
   } catch (err) {
     secret?.fill(0);db.close();throw err;
   } finally { partial?.fill(0);key?.fill(0); }

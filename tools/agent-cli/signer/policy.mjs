@@ -23,7 +23,7 @@ function list(values,validate) {
   check(new Set(out).size===out.length,'DUPLICATE_ENTRY');
   return out;
 }
-const points=values=>list(values,v=>{point(v);return v;});
+export const points=values=>list(values,v=>{point(v);return v;});
 
 export function policy(raw,agent) {
   fields(raw,['agent','grantId','assetId','owner','recipients','maxAmount','feeOutpoints',
@@ -50,8 +50,9 @@ export function request(raw) {
   check(action==='preview'||action==='broadcast'||action==='reconcile','INVALID_ACTION');
   if (action!=='preview') check(typeof id==='string' && /^[a-zA-Z0-9._-]{1,96}$/.test(id),'REQUEST_ID_REQUIRED');
   if (action==='reconcile') {
-    fields(raw,['action','id']);
-    return {action,id};
+    fields(raw,['action','id','rebroadcast']);
+    check(raw.rebroadcast===undefined || typeof raw.rebroadcast==='boolean','INVALID_ARGUMENTS');
+    return {action,id,rebroadcast:raw.rebroadcast===true};
   }
   fields(raw,['action','id','grantId','to','amount','feeRate','utxos']);
   check(typeof raw.feeRate==='string' && /^[1-9][0-9]{0,8}$/.test(raw.feeRate),'INVALID_FEE_RATE');

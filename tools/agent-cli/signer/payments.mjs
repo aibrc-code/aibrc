@@ -3,10 +3,14 @@ import { BitcoinReader } from '../reader.mjs';
 import { settled } from '../settlement.mjs';
 import { check } from '../chain.mjs';
 import { policy, request, allowed } from './policy.mjs';
-import { build, assertUnspent, signChecked, summary } from './transaction.mjs';
+import { absent, reopen, samePolicy, boundOwner, sameInputs, outpoints, locked } from './recovery.mjs';
+import { build, funding, assertUnspent, signChecked, summary } from './transaction.mjs';
 
 function known(row) {
   const receipt=JSON.parse(row.receipt);
+  if(row.status==='REORG_PENDING') return {status:row.status,txid:row.txid,receipt,next:'RECONCILE_ORIGINAL_TXID'};
+  if(row.status==='RETURN_CONFIRMED')
+    return {status:row.status,txid:row.txid,receipt,returnHeight:row.height,next:'CHECK_OWNER_RETURN'};
   return {status:row.status,txid:row.txid,receipt,
     confirmedHeight:row.height,blockHash:row.block_hash,
     next:row.height===null?'RECONCILE_ORIGINAL_TXID':'CHECK_CANONICAL_HISTORY'};
@@ -18,14 +22,15 @@ function previous(db,req) {
   return row;
 }
 function state(db,p) {
-  check(!db.prepare('SELECT 1 FROM orders WHERE height IS NULL').get(),'PREVIOUS_PAYMENT_UNRESOLVED');
-  const last=db.prepare('SELECT seq,txid,receipt,height,block_hash FROM orders ORDER BY seq DESC LIMIT 1').get();
+  check(!db.prepare("SELECT 1 FROM orders WHERE height IS NULL OR status='REORG_PENDING'").get(),'PREVIOUS_PAYMENT_UNRESOLVED');
+  const last=db.prepare('SELECT seq,txid,receipt,height,block_hash,status FROM orders ORDER BY seq DESC LIMIT 1').get();
   const approved=new Set(p.feeOutpoints);
-  if (p.reuseChange && last && JSON.parse(last.receipt).change)
+  if (p.reuseChange && last && last.status!=='RETURN_CONFIRMED' && JSON.parse(last.receipt).change)
     approved.add(last.txid+':2');
-  const used=db.prepare('SELECT 1 FROM used WHERE outpoint=?');
+  boundOwner(db,p);
+  const used=db.prepare('SELECT 1 FROM used WHERE outpoint=? UNION ALL SELECT 1 FROM return_coins WHERE outpoint=?');
   return {head:last?.seq ?? 0,height:last?.height,hash:last?.block_hash,
-    available:[...approved].filter(key=>!used.get(key))};
+    available:[...approved].filter(key=>!used.get(key,key))};
 }
 
 async function checkedGrant(reader,p,order) {
@@ -47,7 +52,7 @@ async function checkOrigin(reader,p,g) {
     chain.expiry===g.expiry && chain.cap===g.cap && chain.assetId===g.assetId,'GRANT_ORIGIN_MISMATCH');
 }
 
-async function postOnce(fetcher,api,raw,expected) {
+export async function postOnce(fetcher,api,raw,expected) {
   // Even an HTTP error can arrive after a relay accepted the transaction.
   let body;
   try {
@@ -67,14 +72,67 @@ async function postOnce(fetcher,api,raw,expected) {
   finally { await body?.cancel().catch(()=>{}); }
 }
 
-async function reconcile(db,row,reader,p) {
+// Recheck the existing transaction against today's policy and chain. No
+// signing entry point is reachable from this function.
+async function retryPayment(vault,readPolicy,row,reader,p) {
+  const db=vault.db;
+  const receipt=JSON.parse(row.receipt);
+  const order={grantId:receipt.grantId,to:receipt.recipient,amount:receipt.amount,
+    feeRate:receipt.feeRate,utxos:outpoints(receipt)};
+  allowed(p,order);
+  check(receipt.assetId===p.assetId,'ASSET_CHANGED');
+  const fresh=await checkedGrant(reader,p,order);
+  await checkOrigin(reader,p,fresh.grant);
+  const approved=new Set(p.feeOutpoints);
+  if(p.reuseChange) {
+    const last=db.prepare('SELECT * FROM orders WHERE seq<? ORDER BY seq DESC LIMIT 1').get(row.seq);
+    if(last && last.status!=='RETURN_CONFIRMED' && JSON.parse(last.receipt).change)
+      approved.add(last.txid+':2');
+  }
+  const coins=await funding(reader,p,order,[...approved]);
+  sameInputs(receipt,coins);
+  await assertUnspent(reader,coins);
+  check(await absent(reader,row.txid),'ORIGINAL_STILL_VISIBLE');
+  check(isDeepStrictEqual(await checkedGrant(reader,p,order),fresh),'GRANT_CHANGED');
+  await reader.finish();
+  const raw=locked(db,()=>{
+    samePolicy(vault,readPolicy,p);
+    const latest=db.prepare('SELECT * FROM orders WHERE id=?').get(row.id);
+    check(isDeepStrictEqual(row,latest) && (row.height===null || row.status==='REORG_PENDING'),'RECHECK_ORIGINAL');
+    check(!db.prepare('SELECT 1 FROM owner_returns WHERE payment=?').get(row.id),'OWNER_RETURN_IN_PROGRESS');
+    return reopen(vault,'pay',row,p);
+  });
+  const ok=await postOnce(reader.fetcher,p.btcApi,raw,row.txid);
+  if(ok) db.prepare("UPDATE orders SET status='SUBMITTED' WHERE id=? AND height IS NULL").run(row.id);
+  return {...known(db.prepare('SELECT * FROM orders WHERE id=?').get(row.id)),rebroadcast:ok?'ACKNOWLEDGED':'UNKNOWN'};
+}
+
+async function reconcile(vault,readPolicy,row,reader,p,retry) {
+  const db=vault.db;
   check(row,'REQUEST_NOT_FOUND');
   const original=known(row);
   const r=original.receipt;
   try {
     await reader.start();
+    // Preserve the original position while a displaced payment is unresolved.
+    // A reorg can move multiple rows, even with one normal pending request.
+    if (row.height!==null && row.status!=='REORG_PENDING' &&
+        (row.height>reader.head.height || await reader.blockHash(row.height)!==row.block_hash)) {
+      await settled(reader,p.indexer,p.agent,null);
+      await reader.finish();
+      row=locked(db,()=>{
+        check(isDeepStrictEqual(row,db.prepare('SELECT * FROM orders WHERE id=?').get(row.id)),'RECHECK_ORIGINAL');
+        db.prepare("UPDATE orders SET status='REORG_PENDING' WHERE id=?").run(row.id);
+        return db.prepare('SELECT * FROM orders WHERE id=?').get(row.id);
+      });
+    }
+    if (retry && (row.height===null || row.status==='REORG_PENDING') && await absent(reader,row.txid)) {
+      return await retryPayment(vault,readPolicy,row,reader,p);
+    }
+    if (row.status==='RETURN_CONFIRMED' && row.height<=reader.head.height &&
+        await reader.blockHash(row.height)===row.block_hash) return original;
     const {chain}=await reader.observe(row.txid);
-    if(!chain.confirmed) return {...original,status:'UNCONFIRMED',next:'RECHECK_ORIGINAL_TXID'};
+    if(!chain.confirmed) return {status:'UNCONFIRMED',txid:row.txid,receipt:r,next:'RECHECK_ORIGINAL_TXID'};
     const receipt=await settled(reader,p.indexer,null,chain);
     await reader.finish();
     check(chain.meetsStructuralChecks && chain.operation==='transfer_for' && chain.grantId===r.grantId &&
@@ -82,13 +140,17 @@ async function reconcile(db,row,reader,p) {
       chain.recipients[0].address===r.recipient && chain.recipients[0].amount===r.amount &&
       ['APPLIED','NO_OP'].includes(receipt.status) &&
       (receipt.status!=='APPLIED'||receipt.assetId===r.assetId),'UNRESOLVED_RECEIPT');
-    if (row.height!==null) {
-      check(row.height===chain.height && row.block_hash===chain.blockHash &&
-        row.status===receipt.status,'REORG_REVIEW_REQUIRED');
-    } else {
-      check(db.prepare('UPDATE orders SET status=?,height=?,block_hash=? WHERE id=? AND height IS NULL')
-        .run(receipt.status,chain.height,chain.blockHash,row.id).changes===1,'RECHECK_ORIGINAL');
-    }
+    // A new canonical block can change both the position and the effect.
+    // Do not let a delayed read overwrite a newer reconciliation.
+    if(row.status!=='REORG_PENDING' && row.height===chain.height && row.block_hash===chain.blockHash)
+      check(row.status===receipt.status,'SAME_BLOCK_DIFFERENT_RESULT');
+    locked(db,()=>{
+      check(isDeepStrictEqual(row,db.prepare('SELECT * FROM orders WHERE id=?').get(row.id)),'RECHECK_ORIGINAL');
+      db.prepare('UPDATE orders SET status=?,height=?,block_hash=? WHERE id=?')
+        .run(receipt.status,chain.height,chain.blockHash,row.id);
+      db.prepare("UPDATE owner_returns SET status='PAYMENT_CONFIRMED',height=?,block_hash=? WHERE payment=?")
+        .run(chain.height,chain.blockHash,row.id);
+    });
     return { ...known(db.prepare('SELECT * FROM orders WHERE id=?').get(row.id)),settled:receipt };
   } catch {
     return {status:'UNRESOLVED',txid:row.txid,receipt:r,next:'RECHECK_ORIGINAL_TXID'};
@@ -109,7 +171,7 @@ export function paymentService(vault, readPolicy, fetcher=fetch) {
       if(old && req.action==='broadcast') return {...known(old),source:'LOCAL_JOURNAL'};
       const p=policy(readPolicy(),vault.agent);
       const reader=new BitcoinReader(p.btcApi,p.crossCheck,fetcher);
-      if(req.action==='reconcile') return await reconcile(db,old,reader,p);
+      if(req.action==='reconcile') return await reconcile(vault,readPolicy,old,reader,p,req.rebroadcast);
 
       const order=req.payment;
       allowed(p,order);
@@ -134,7 +196,8 @@ export function paymentService(vault, readPolicy, fetcher=fetch) {
       try {
         const prior=previous(db,req);
         if(prior) { db.exec('ROLLBACK');return {...known(prior),source:'LOCAL_JOURNAL'}; }
-        check(isDeepStrictEqual(policy(readPolicy(),vault.agent),p),'POLICY_CHANGED');
+        samePolicy(vault,readPolicy,p);
+        boundOwner(db,p,true);
         check(isDeepStrictEqual(state(db,p),checkpoint),'JOURNAL_CHANGED');
         for (const {txid,vout} of draft.inputs) {
           const outpoint=txid+':'+vout;
@@ -144,13 +207,14 @@ export function paymentService(vault, readPolicy, fetcher=fetch) {
         db.prepare("INSERT INTO orders(id,intent,txid,receipt,status) VALUES (?,?,?,?,'BROADCAST_UNKNOWN')")
           .run(req.id,req.digest,draft.txid,JSON.stringify(receipt));
         raw=signChecked(vault,p,order,draft);
+        vault.save('pay',previous(db,req),raw);
         db.exec('COMMIT');
       } catch (e) {
         if (db.isTransaction) db.exec('ROLLBACK');
         throw e;
       }
-      // A crash at any point from here leaves an original TXID and locked
-      // inputs. A retry reads the journal; it cannot issue another POST.
+      // Commit before any external write. The ordinary pay path can only
+      // replay the receipt. Explicit recovery uses the sealed bytes.
       const accepted=await postOnce(fetcher,p.btcApi,raw,draft.txid);
       try {
         if (accepted) db.prepare("UPDATE orders SET status='SUBMITTED' WHERE id=? AND height IS NULL").run(req.id);

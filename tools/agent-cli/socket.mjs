@@ -33,7 +33,7 @@ export function line(socket, limit, milliseconds) {
 
 export async function sendPayment(command,v) {
   checkSocket(v.socket);
-  const message=command==='reconcile'?{action:'reconcile',id:v['request-id']}:
+  const message=command==='reconcile'?{action:'reconcile',id:v['request-id'],rebroadcast:v.rebroadcast}:
     {action:v.broadcast?'broadcast':'preview',id:v['request-id'],grantId:v['grant-id'],
       amount:v.amount,to:v.to,feeRate:v['fee-rate'],utxos:v.utxo};
   check(message.action==='preview'||message.id,'REQUEST_ID_REQUIRED');

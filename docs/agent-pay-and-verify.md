@@ -90,6 +90,8 @@ A local Agent can construct a delegated transfer, have its own working key sign 
 
 Use the [read-only commands](#read-the-grant) without a signer. Payments require a synchronized local indexer, an approved fee source and a protected signer. The light estimate cannot authorize spending.
 
+**Give the Agent a small allowance and a short expiry.** If the Agent can write files as the signer user, it can change local limits or the program. Only the on-chain grant and the funds in the working wallet remain independent limits in that setup.
+
 ### 1. Create a working address locally
 
 This optional package requires a Unix system with a private local filesystem and Unix sockets. Install its locked dependencies separately after the repository build.
@@ -159,7 +161,7 @@ The signer checks the original grant and operator policy, indexer snapshot, curr
 
 **Only when authorized to pay**, add `--broadcast --request-id STABLE_ID` to the preview command. Assign one unique, nonsecret ID to each business payment and persist it before calling the tool. Use the same ID and terms for retries. Never use a new ID to work around an uncertain result. A transaction confirmed after expiry may cost a fee even if the delegated payment does not execute.
 
-The signer checks the unsigned instructions and outputs, signs its own inputs, decodes the signed transaction again, and commits the transaction ID and input reservations to a local journal before submitting the final bytes. The journal stores no raw signed transaction. The tool never broadcasts a second time for the same request ID.
+Before sending, the signer checks the unsigned instructions, signs and decodes the result. It commits the request, reserved inputs and an encrypted copy of the complete signed transaction together. It never exposes those bytes to the Agent. A repeated pay request with the same ID only reads the journal.
 
 ### 5. Reconcile the original payment
 
@@ -177,7 +179,37 @@ node tools/agent-cli/cli.mjs verify --txid TXID --indexer http://127.0.0.1:8787
 | APPLIED | The synchronized indexer recorded matching allocations. Check the receipt and block. |
 | NO_OP | The instruction had no payment effect. The BTC outputs and miner fee can still have been spent. |
 
-Reconciliation marks a request complete only after matching the original transaction and its indexed outcome. Until then, the signer holds new payments from this vault. A journal replay records what was previously observed. Recheck after a reorganization. If a transaction never appears or the stored block no longer matches, stop and investigate the original transaction. This version has no automatic rebroadcast, replacement or forced unlock.
+Use the same request ID after a crash or a reorganization. A normal reconciliation only checks the original transaction. If the transaction confirms in a different block, the signer checks the new position and indexed outcome. A prior APPLIED result can change. While the original is unresolved, new payments remain on hold.
+
+### 6. Recover a dropped payment
+
+When the transaction is already visible, wait for confirmation. If it has disappeared, the operator can authorize an exact retry.
+
+```sh
+node tools/agent-cli/cli.mjs reconcile --socket "$AGENT_SOCKET" --request-id STABLE_ID --rebroadcast
+```
+
+This can send the original signed bytes again. The signer checks that all configured sources report both the original transaction and its status missing, the inputs remain unspent and the grant, balance, expiry and policy still permit the payment. It preserves the original signatures, fee and TXID. A timeout, rate limit, partial answer or conflicting evidence cannot authorize a retry. An old journal created without the signed bytes can still confirm a payment or support an owner return. It cannot regenerate a missing signature.
+
+A low fee can keep the original transaction out of a block. The tool does not increase fees automatically. An unresolved transaction, a stale snapshot or an expired grant never releases an input by itself.
+
+## Return BTC to the owner
+
+Only the unlocked signer operator can issue this command. The Agent socket has no return command. The destination must match the policy's owner address and the owner bound to this vault. Use a separate vault for another owner. The first payment or return binds the vault. On older vaults, verify the policy and the owner address independently before first use.
+
+Select only known fee outputs listed in `feeOutpoints`. Repeat `--utxo` for additional approved inputs. The transaction pays one owner output after the miner fee. It contains no AIBRC instruction. The following command previews a return of unreserved BTC.
+
+```sh
+unlock-source | node tools/agent-cli/signer/local.mjs return-btc --dir "$AGENT_DIR" --confirm-owner OWNER_ADDRESS --request-id RETURN_ID --utxo FUNDING_TXID:VOUT --fee-rate 3
+```
+
+To resolve a missing payment, add `--resolve-request STABLE_ID` to the preview. Select only unspent fee inputs from that exact payment. If the payment is still visible, wait. Verify the destination and fee. The owner must add `--broadcast` explicitly to submit. A submitted return holds the selected inputs and blocks resending the competing payment. It does not establish which transaction will confirm.
+
+```sh
+unlock-source | node tools/agent-cli/signer/local.mjs return-check --dir "$AGENT_DIR" --request-id RETURN_ID --config ./indexer.json
+```
+
+Use the synchronized indexer's local configuration for the block check. If a return itself is missing, the owner can add `--rebroadcast` to return-check to resend the same bytes. If the original payment confirms first, reconcile it under its own ID. Only a confirmed return that spends an input of the pending payment, verified at its block against the local index, can mark that payment RETURN_CONFIRMED. Returning unrelated BTC cannot resolve the payment. An owner return resolves the BTC conflict, not a token delivery. After a reorganization, recheck both IDs before acting.
 
 ## Data sources and limits
 

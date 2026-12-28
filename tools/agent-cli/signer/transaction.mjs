@@ -20,7 +20,7 @@ export async function assertUnspent(reader, inputs) {
 }
 
 // Explicit --utxo selects among approved coins, never outside the operator's set.
-async function funding(reader, p, order, available) {
+export async function funding(reader, p, order, available) {
   const list = order.utxos ?? available;
   check(list.every(k=>available.includes(k)),'UNAPPROVED_OR_USED_INPUT');
   const coins=[];
@@ -114,6 +114,13 @@ export function signChecked(vault,p,order,draft) {
   allowed(p,order);
   check(vault.agent.address===p.agent.address,'KEY_ADDRESS_MISMATCH');
   verifyPlan(p,order,draft,decodeBitcoinTransaction(draft.unsigned),false);
+  const raw=signDraft(vault,draft);
+  verifyPlan(p,order,draft,decodeBitcoinTransaction(raw),true);
+  return raw;
+}
+
+// Internal serializer for the two independently validated transaction shapes.
+function signDraft(vault,draft) {
   const tx=new Transaction({version:2,lockTime:0,allowUnknownOutputs:true});
   for (const coin of draft.inputs) {
     tx.addInput({txid:coin.txid,index:coin.vout,sequence,
@@ -123,9 +130,7 @@ export function signChecked(vault,p,order,draft) {
   for (const out of draft.outputs) tx.addOutput({amount:BigInt(out.value),script:bytes(out.scriptPubKeyHex)});
   check(tx.id===draft.txid && tx.fee===BigInt(draft.fee),'UNSIGNED_MISMATCH');
   vault.sign(tx);
-  const raw=bytesToHex(tx.extract());
-  verifyPlan(p,order,draft,decodeBitcoinTransaction(raw),true);
-  return raw;
+  return bytesToHex(tx.extract());
 }
 
 export function summary(p,order,draft,grant,tip) {
@@ -137,4 +142,36 @@ export function summary(p,order,draft,grant,tip) {
     change:change?{address:p.agent.address,sats:change.value,vout:2}:null,
     tip:tip.height,expiry:grant.expiry,nextBlockLimit:grant.nextBlockLimit,
     warning:grant.expiry-tip.height<=2?'NEAR_EXPIRY_FEE_CAN_BE_SPENT_WITHOUT_PAYMENT':null};
+}
+
+// Owner command only. There is no caller-supplied destination, OP_RETURN,
+// token instruction, or change output. The entire selected value less the
+// bounded miner fee goes back to the preconfigured owner script.
+export function returnPlan(p,inputs,feeRate) {
+  check(inputs.length && feeRate>0 && feeRate<=p.maxFeeRate,'RETURN_FEE_RATE');
+  const total=money(inputs.reduce((sum,input)=>sum+input.value,0));
+  const outputs=[{value:0,scriptPubKeyHex:p.owner.scriptPubKey}];
+  const maxVsize=estimateVsize(inputs,outputs);
+  const fee=money(maxVsize*feeRate);
+  check(fee>0 && fee<=p.maxFeeSats && total-fee>=minChange,'RETURN_FEE_OR_DUST');
+  outputs[0].value=total-fee;
+  const unsigned=bytesToHex(serializeUnsignedTransaction({version:2,locktime:0,inputs,outputs}));
+  const txid=decodeBitcoinTransaction(unsigned).txidDisplayBytes;
+  return {inputs,outputs,maxVsize,fee,unsigned,txid};
+}
+
+export function signReturn(vault,p,draft) {
+  check(vault.agent.address===p.agent.address,'KEY_ADDRESS_MISMATCH');
+  const raw=signDraft(vault,draft);
+  const tx=decodeBitcoinTransaction(raw);
+  check(tx.hasWitness && tx.strippedTransactionHex===draft.unsigned && tx.txidDisplayBytes===draft.txid &&
+    tx.outputs.length===1 && tx.outputs[0].scriptPubKeyHex===p.owner.scriptPubKey &&
+    tx.protocol.recognizedMarkerCount===0 && draft.inputs.length===tx.inputs.length &&
+    tx.inputs.every((i,n)=>i.txidDisplayBytes===draft.inputs[n].txid && i.vout===draft.inputs[n].vout &&
+      draft.inputs[n].scriptPubKeyHex===p.agent.scriptPubKey &&
+      deriveInputSighashType(i.witnessHex,p.agent.scriptPubKey)===(vault.type==='p2tr'?0:1)) &&
+    draft.fee<=tx.vsize*p.maxFeeRate && draft.fee<=p.maxFeeSats &&
+    draft.inputs.reduce((n,x)=>n+BigInt(x.value),0n)===tx.outputs[0].valueSats+BigInt(draft.fee),
+    'RETURN_CHECK_FAILED');
+  return raw;
 }

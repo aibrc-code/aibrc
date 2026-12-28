@@ -9,6 +9,7 @@ import { secp256k1, schnorr } from '@noble/curves/secp256k1.js';
 import { decodeBitcoinTransaction } from '@aibrc/protocol/decoder';
 import { initialize,openVault } from './vault.mjs';
 import { fakeChain } from './fixtures.mjs';
+import { ownerCommand } from './owner-return.mjs';
 import { paymentService } from './payments.mjs';
 import { instructionOf } from '../chain.mjs';
 import { receiver, owner, zero } from '../fixtures.mjs';
@@ -313,4 +314,216 @@ for(const status of [429,503,302]) test('relay '+status+' does not release input
     assert.equal((await call(reconcile(payment))).status,'UNRESOLVED');
     await assert.rejects(call({...payment,id:'other'}),/PREVIOUS_PAYMENT_UNRESOLVED/);
     assert.equal(f.posts.length,1);
+});
+
+for(const status of [429,503,302]) test('only an explicit retry can relay identical bytes after '+status,async t=>{
+  const f=setup(t);
+  const fail=f.instance(async(u,o)=>{
+    const response=await f.mock(u,o);
+    return o.method==='POST'?new Response('rejected',{status}):response;
+  });
+  const first=await fail(f.pay);
+  assert.equal(first.status,'BROADCAST_UNKNOWN');
+  const retry={...reconcile(f.pay),rebroadcast:true};
+  const reopened=openVault(f.dir,f.pass);
+  try {
+    reopened.sign=()=>assert.fail('must not re-sign');
+    const handler=f.instance(f.mock,reopened);
+    const second=await handler(retry);
+    assert.equal(second.status,'SUBMITTED');
+    assert.equal(second.txid,first.txid);
+    assert.equal(f.posts.length,2);
+    assert(f.posts[0]===f.posts[1]);
+    assert(!JSON.stringify(second).includes(f.posts[0]));
+    f.put('/tx/'+first.txid+'/status',{confirmed:false});
+    f.put('/tx/'+first.txid+'/hex',f.posts[0]);
+    assert.equal((await handler(retry)).status,'UNCONFIRMED');
+    assert.equal(f.posts.length,2);
+    f.confirm(f.posts[0]);
+    assert.equal((await handler(retry)).status,'APPLIED');
+    assert.equal(f.posts.length,2);
+  } finally {reopened.close();}
+});
+
+test('a confirmed original re-included at another position takes the new protocol result',async t=>{
+  const f=setup(t);
+  const result=await f.handler(f.pay);
+  f.confirm(f.posts[0]);
+  const initial=await f.handler(reconcile(f.pay));
+  assert.equal(initial.status,'APPLIED');
+  f.put('/block-height/'+initial.confirmedHeight,zero);
+  f.confirm(f.posts[0],false);
+  const latest=await f.handler(reconcile(f.pay));
+  assert.equal(latest.status,'NO_OP');
+  assert.equal(latest.confirmedHeight,initial.confirmedHeight+1);
+  assert.equal(latest.txid,result.txid);
+  assert.equal(f.posts.length,1);
+  f.policy.reuseChange=true;
+  assert.equal((await f.handler(dry(f.pay))).status,'PREVIEW');
+});
+
+
+function localView(f,blockHash=f.context.canonicalTip.hash) {
+  return () => ({
+    status:()=>({status:'READY',network:'mainnet',runtimeIdentity:{activationRecordSha256:f.context.activationRecordSha256},
+      canonicalTip:f.context.canonicalTip,lastVerifiedHeight:f.context.canonicalTip.height}),
+    stateAt:h=>({height:h,blockHash}),
+    close(){}
+  });
+}
+
+function ownerArgs(f,overrides={}) {
+  return {'request-id':'owner-recovery','confirm-owner':owner.address,'fee-rate':'3',
+    utxo:[f.policy.feeOutpoints[0]],...overrides};
+}
+
+test('only an unlocked owner can return approved BTC, and a shared input needs canonical evidence',async t=>{
+  const f=setup(t,'p2tr',[6000,9000]);
+  const original=await f.handler(f.pay);
+  const raw=f.posts[0];
+  const args=ownerArgs(f,{'resolve-request':f.pay.id});
+  const send=(opts)=>ownerCommand(f.vault,()=>f.policy,'return-btc',opts,f.mock);
+  const check=(open)=>ownerCommand(f.vault,()=>f.policy,'return-check',open?{...args,config:'fixture'}:args,f.mock,open);
+  await assert.rejects(f.handler({action:'return-btc',id:'owner'}),/INVALID_ACTION/);
+  await assert.rejects(send({...args,'confirm-owner':receiver.address}),/CONFIRM_POLICY_OWNER/);
+  await assert.rejects(send({...args,utxo:[f.policy.feeOutpoints[1]]}),/MUST_SPEND_PENDING/);
+  await assert.rejects(send(ownerArgs(f)),/NAME_PENDING/);
+  await assert.rejects(send({...args,'fee-rate':'31'}),/RETURN_FEE_RATE/);
+  const preview=await send(args);
+  assert.equal(preview.status,'RETURN_PREVIEW');
+  assert.equal(f.posts.length,1);
+  const back=await send({...args,broadcast:true});
+  assert.equal(back.txid,preview.receipt.txid);
+  assert.notEqual(back.txid,original.txid);
+  assert.equal(f.posts.length,2);
+  const btc=bitcoin.Transaction.fromHex(f.posts[1]);
+  assert.equal(btc.outs.length,1);
+  assert.equal(Buffer.from(btc.outs[0].script).toString('hex'),owner.scriptPubKey);
+  assert.equal(btc.outs[0].value+BigInt(back.receipt.feeSats),6000n);
+  assert.equal(decodeBitcoinTransaction(f.posts[1]).protocol.recognizedMarkerCount,0);
+  assert.equal(Buffer.from(btc.ins[0].hash).reverse().toString('hex'),f.funding);
+  assert.equal(btc.ins[0].index,0);
+  const prev=unhex(f.vault.agent.scriptPubKey);
+  assert(schnorr.verify(btc.ins[0].witness[0],btc.hashForWitnessV1(0,[prev],[6000n],0),prev.subarray(2)));
+  assert.equal((await send({...args,broadcast:true})).source,'LOCAL_JOURNAL');
+  assert.equal((await check()).status,'RETURN_UNRESOLVED');
+  assert.equal((await f.handler({...reconcile(f.pay),rebroadcast:true})).status,'UNRESOLVED');
+  assert.equal(f.posts.length,2);
+  await assert.rejects(f.handler(dry(f.pay)),/PREVIOUS_PAYMENT_UNRESOLVED/);
+  f.confirm(f.posts[1],false);
+  await assert.rejects(check(),/LOCAL_INDEX_CONFIG_REQUIRED/);
+  await assert.rejects(check(localView(f,zero)),/RETURN_BLOCK_UNVERIFIED/);
+  await assert.rejects(f.handler(dry(f.pay)),/PREVIOUS_PAYMENT_UNRESOLVED/);
+  const recovered=await check(localView(f));
+  assert.equal(recovered.status,'RETURN_CONFIRMED');
+  assert.equal((await f.handler(f.pay)).status,'RETURN_CONFIRMED');
+  const next=await f.handler(dry(f.pay));
+  assert.equal(next.receipt.inputs[0].vout,1);
+  assert.equal(f.posts[0],raw);
+});
+
+test('a confirmed return of a different coin does not close the original request',async t=>{
+  const f=setup(t,'p2wpkh',[8000,10000]);
+  await f.handler(f.pay);
+  const args=ownerArgs(f,{broadcast:true,utxo:[f.policy.feeOutpoints[1]]});
+  await ownerCommand(f.vault,()=>f.policy,'return-btc',args,f.mock);
+  f.confirm(f.posts[1],false);
+  await ownerCommand(f.vault,()=>f.policy,'return-check',{...args,config:'fixture'},f.mock,localView(f));
+  await assert.rejects(f.handler({...f.pay,id:'different'}),/PREVIOUS_PAYMENT_UNRESOLVED/);
+  assert.equal((await f.handler(f.pay)).status,'SUBMITTED');
+});
+
+test('owner retry sends the exact return, and a confirmed original wins a race',async t=>{
+  const f=setup(t,'p2wpkh');
+  await f.handler(f.pay);
+  const args=ownerArgs(f,{broadcast:true,'resolve-request':f.pay.id});
+  await ownerCommand(f.vault,()=>f.policy,'return-btc',args,f.mock);
+  const probe=()=>ownerCommand(f.vault,()=>f.policy,'return-check',{...args,rebroadcast:true},f.mock);
+  await probe();
+  assert(f.posts[1]===f.posts[2]);
+  f.confirm(f.posts[0]);
+  assert.equal((await f.handler(reconcile(f.pay))).status,'APPLIED');
+  await probe();
+  assert.equal(f.posts.length,3);
+  assert.equal((await f.handler(f.pay)).status,'APPLIED');
+});
+
+test('an expired grant and a changed policy both deny a retry, but cannot redirect owner recovery',async t=>{
+  const f=setup(t);
+  await f.handler(f.pay);
+  const retry=()=>f.handler({...reconcile(f.pay),rebroadcast:true});
+  f.policy.recipients=[owner.address];
+  assert.equal((await retry()).status,'UNRESOLVED');
+  f.policy.recipients=[receiver.address];
+  f.setTip(f.grant.expiry);
+  f.grant.nextBlockLimit='0';
+  assert.equal((await retry()).status,'UNRESOLVED');
+  assert.equal(f.posts.length,1);
+  f.policy.owner=receiver.address;
+  await assert.rejects(ownerCommand(f.vault,()=>f.policy,'return-btc',
+    ownerArgs(f,{'confirm-owner':receiver.address,broadcast:true,'resolve-request':f.pay.id}),f.mock),/OWNER_ADDRESS_MISMATCH/);
+  assert.equal(f.posts.length,1);
+});
+
+test('partial visibility, rate limits, a spent outpoint or damaged ciphertext never trigger a new submission',async t=>{
+  const f=setup(t);
+  const {txid}=await f.handler(f.pay);
+  const retry={...reconcile(f.pay),rebroadcast:true};
+  for(const code of [200,429,503,302]){
+    const call=f.instance((url,o)=>url.endsWith('/status')?Promise.resolve(new Response('unknown',{status:code})):f.mock(url,o));
+    assert.equal((await call(retry)).status,'UNRESOLVED');
+  }
+  f.put('/tx/'+f.funding+'/outspend/0',{spent:true});
+  assert.equal((await f.handler(retry)).status,'UNRESOLVED');
+  f.put('/tx/'+f.funding+'/outspend/0',{spent:false});
+  const material=f.vault.db.prepare('SELECT sealed FROM signed_records WHERE txid=?').get(txid).sealed;
+  assert(!Buffer.from(material).includes(Buffer.from(f.posts[0],'hex')));
+  material[material.length-1]^=1;
+  f.vault.db.prepare('UPDATE signed_records SET sealed=? WHERE txid=?').run(material,txid);
+  assert.equal((await f.handler(retry)).status,'UNRESOLVED');
+  assert.equal(f.posts.length,1);
+});
+
+test('storage failure rolls back both the signed record and every input reservation before POST',async t=>{
+  const f=setup(t);
+  const failing=f.instance(f.mock,{...f.vault,save(){throw Error('write failed')}});
+  await assert.rejects(failing(f.pay),/write failed/);
+  assert.equal(f.posts.length,0);
+  for(const table of ['orders','signed_records','used'])
+    assert.equal(f.vault.db.prepare('SELECT COUNT(*) AS n FROM '+table).get().n,0);
+  assert.equal((await f.handler(f.pay)).status,'SUBMITTED');
+});
+
+test('legacy vault opens without inventing old bytes and an original confirmation can still settle',async t=>{
+  const f=setup(t);
+  await f.handler(f.pay);
+  f.vault.db.exec('DROP TABLE signed_records; DROP TABLE owner_returns; DROP TABLE owner_binding; DROP TABLE return_coins;');
+  const old=openVault(f.dir,f.pass);
+  try {
+    old.sign=()=>assert.fail('legacy payments are never regenerated');
+    const check=f.instance(f.mock,old);
+    const answer=await check({...reconcile(f.pay),rebroadcast:true});
+    assert.equal(answer.status,'UNRESOLVED');
+    assert.equal(f.posts.length,1);
+    f.confirm(f.posts[0]);
+    assert.equal((await check(reconcile(f.pay))).status,'APPLIED');
+  } finally {old.close();}
+});
+
+test('a displaced missing payment stays held and reuses the same bytes if it was dropped',async t=>{
+  const f=setup(t);
+  const sent=await f.handler(f.pay);
+  f.confirm(f.posts[0]);
+  const first=await f.handler(reconcile(f.pay));
+  f.put('/block-height/'+first.confirmedHeight,zero);
+  f.setTip(first.confirmedHeight+1,'77'.repeat(32));
+  for(const key of ['hex','status']) f.responses.delete('/api/tx/'+sent.txid+'/'+key);
+  assert.equal((await f.handler(reconcile(f.pay))).status,'UNRESOLVED');
+  assert.equal((await f.handler(f.pay)).status,'REORG_PENDING');
+  await assert.rejects(f.handler(dry(f.pay)),/PREVIOUS_PAYMENT_UNRESOLVED/);
+  const replay=await f.handler({...reconcile(f.pay),rebroadcast:true});
+  assert.equal(replay.rebroadcast,'ACKNOWLEDGED');
+  assert(f.posts[0]===f.posts[1]);
+  f.confirm(f.posts[1]);
+  assert.equal((await f.handler(reconcile(f.pay))).status,'APPLIED');
 });

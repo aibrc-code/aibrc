@@ -13,7 +13,7 @@ const help = `AIBRC Agent Key tools (Bitcoin mainnet)
   Optional: --indexer http://127.0.0.1:8787 --btc-api HTTPS_URL --cross-check SECOND_HTTPS_URL
   pay --socket PATH --grant-id ID --to ADDRESS --amount TOKENS --fee-rate SAT_PER_VB
       [--utxo TXID:VOUT ...] [--broadcast --request-id STABLE_ID]
-  reconcile --socket PATH --request-id STABLE_ID
+  reconcile --socket PATH --request-id STABLE_ID [--rebroadcast]
   pay previews by default. Only a local signer can sign. Never enter a secret here.
   A public API sees queried addresses, transactions and your network address.
   All token amounts except named display fields are integer base-unit strings.`;
@@ -22,6 +22,7 @@ export async function run(argv, fetcher=fetch) {
   const [command,...args]=argv;
   if(command==='pay'||command==='reconcile') {
     const options={socket:{type:'string'},'request-id':{type:'string'}};
+    if(command==='reconcile') options.rebroadcast={type:'boolean'};
     if(command==='pay') Object.assign(options,{
       'grant-id':{type:'string'},to:{type:'string'},amount:{type:'string'},'fee-rate':{type:'string'},
       broadcast:{type:'boolean'},utxo:{type:'string',multiple:true},

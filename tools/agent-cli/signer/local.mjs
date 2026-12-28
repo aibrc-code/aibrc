@@ -33,15 +33,22 @@ async function unlockInput() {
 
 async function main([mode,...args]) {
   if(mode==='--help') {
-    console.log('init --dir NEW_ABSOLUTE_DIRECTORY --type p2wpkh|p2tr\nserve --dir PRIVATE_DIRECTORY --socket ABSOLUTE_SOCKET [--socket-gid LOCAL_GROUP]\nBoth require a local unlock secret on stdin. Do not send it to the Agent.');
+    console.log('init --dir NEW_ABSOLUTE_DIRECTORY --type p2wpkh|p2tr\nserve --dir PRIVATE_DIRECTORY --socket ABSOLUTE_SOCKET [--socket-gid LOCAL_GROUP]\nreturn-btc --dir PRIVATE_DIRECTORY --request-id ID --confirm-owner ADDRESS --utxo TXID:VOUT --fee-rate RATE [--resolve-request ID] [--broadcast]\nreturn-check --dir PRIVATE_DIRECTORY --request-id ID --config INDEXER_CONFIG [--rebroadcast]\nAll require a local unlock secret on stdin. Do not send it to the Agent.');
     return;
   }
-  check(mode==='init'||mode==='serve','EXPECTED_INIT_OR_SERVE');
-  const fields = mode==='init'?['dir','type']:['dir','socket','socket-gid'];
-  const {values,tokens}=parseArgs({args,strict:true,tokens:true,
-    options:Object.fromEntries(fields.map(k=>[k,{type:'string'}]))});
+  const commands={
+    init:['dir','type'],serve:['dir','socket','socket-gid'],
+    'return-btc':['dir','request-id','confirm-owner','utxo','fee-rate','resolve-request','broadcast'],
+    'return-check':['dir','request-id','config','rebroadcast'],
+  };
+  check(Object.hasOwn(commands,mode),'INVALID_LOCAL_COMMAND');
+  const options=Object.fromEntries(commands[mode].map(k=>[k,{
+    type:['broadcast','rebroadcast'].includes(k)?'boolean':'string',multiple:k==='utxo',
+  }]));
+  const {values,tokens}=parseArgs({args,strict:true,tokens:true,options});
+  const unique=tokens.filter(t=>t.name!=='utxo');
   check(typeof values.dir==='string' && isAbsolute(values.dir) &&
-    tokens.length===new Set(tokens.map(t=>t.name)).size,'INVALID_ARGUMENTS');
+    unique.length===new Set(unique.map(t=>t.name)).size,'INVALID_ARGUMENTS');
   const gid=values['socket-gid'];
   if(mode==='serve') {
     checkSocket(values.socket);
@@ -62,6 +69,10 @@ async function main([mode,...args]) {
   } finally { pass.fill(0); }
   try {
     const config=()=>readPolicy(values.dir);
+    if (mode!=='serve') {
+      const {ownerCommand}=await import('./owner-return.mjs');
+      return show(await ownerCommand(vault,config,mode,values));
+    }
     policy(config(),vault.agent);
     const handle=paymentService(vault,config);
     const server=createServer(async socket=>{
