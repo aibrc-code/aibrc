@@ -176,14 +176,16 @@ node tools/agent-cli/cli.mjs verify --txid TXID --indexer http://127.0.0.1:8787
 | SUBMITTED | The Bitcoin service returned the expected TXID. Wait for confirmation. |
 | BROADCAST_UNKNOWN or a broken connection | The submission outcome is uncertain. Reconcile the original request ID. |
 | UNCONFIRMED or UNRESOLVED | The transaction or protocol evidence is not ready. Keep the original request. |
+| REORG_PENDING | The old block is no longer current. Reconcile the original ID at its new position. |
+| RETURN_CONFIRMED | An owner return spent a shared input. No token delivery is established by this result. |
 | APPLIED | The synchronized indexer recorded matching allocations. Check the receipt and block. |
 | NO_OP | The instruction had no payment effect. The BTC outputs and miner fee can still have been spent. |
 
-Use the same request ID after a crash or a reorganization. A normal reconciliation only checks the original transaction. If the transaction confirms in a different block, the signer checks the new position and indexed outcome. A prior APPLIED result can change. While the original is unresolved, new payments remain on hold.
+Use the same request ID after a crash or a reorganization. Use `verify` with the TXID to inspect a transaction. Use `reconcile` with the original request ID to update the signer’s local record. Neither command sends a transaction by default. If the transaction confirms in a different block, the signer checks the new position and indexed outcome. A prior APPLIED result can change. While the original is unresolved, new payments remain on hold.
 
 ### 6. Recover a dropped payment
 
-When the transaction is already visible, wait for confirmation. If it has disappeared, the operator can authorize an exact retry.
+While the transaction is visible in the mempool, wait for confirmation. An Agent with access to the payment socket can request an exact retry by adding `--rebroadcast` to `reconcile`. This requires no additional owner unlock. The signer rechecks the payment before sending.
 
 ```sh
 node tools/agent-cli/cli.mjs reconcile --socket "$AGENT_SOCKET" --request-id STABLE_ID --rebroadcast
@@ -197,7 +199,7 @@ A low fee can keep the original transaction out of a block. The tool does not in
 
 Only the unlocked signer operator can issue this command. The Agent socket has no return command. The destination must match the policy's owner address and the owner bound to this vault. Use a separate vault for another owner. The first payment or return binds the vault. On older vaults, verify the policy and the owner address independently before first use.
 
-Select only known fee outputs listed in `feeOutpoints`. Repeat `--utxo` for additional approved inputs. The transaction pays one owner output after the miner fee. It contains no AIBRC instruction. The following command previews a return of unreserved BTC.
+Select only known fee outputs listed in `feeOutpoints`. To return confirmed change, first add its exact `TXID:VOUT` to `feeOutpoints`, even if `reuseChange` is enabled. That setting applies only to subsequent payments. Repeat `--utxo` for additional approved inputs. The transaction pays one owner output after the miner fee. It contains no AIBRC instruction. The following command previews a return of unreserved BTC.
 
 ```sh
 unlock-source | node tools/agent-cli/signer/local.mjs return-btc --dir "$AGENT_DIR" --confirm-owner OWNER_ADDRESS --request-id RETURN_ID --utxo FUNDING_TXID:VOUT --fee-rate 3
