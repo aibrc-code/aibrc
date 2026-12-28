@@ -26,6 +26,9 @@ This file describes AiBTC.BOT (aibtc.bot, documentation at aibtc.io) and the AIB
 - [Quickstart](https://aibrc.io/docs/quickstart/)
 - [Exchange integration](https://aibrc.io/docs/exchange-integration/)
 - [Test vectors](https://aibrc.io/vectors/)
+- [Agent Key vectors](https://aibrc.io/vectors/agent-key/)
+- [Delivery output vectors](https://github.com/aibrc-code/aibrc/blob/main/reference/delivery-output/vectors.json)
+- [Transfer signing reference](https://aibrc.io/sign/)
 
 ## Protocol chapters
 
