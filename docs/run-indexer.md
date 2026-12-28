@@ -234,6 +234,17 @@ loopback are responsible for access control.
 | `/incoming/ASSET_ID/ACCOUNT_KEY/FROM_HEIGHT/TO_HEIGHT` | `incoming` with optional `limit`, `cursor` and `after` query parameters |
 | `/state-at/HEIGHT` | `state-at` |
 
+### Opt in to the local Agent Key service
+
+Run `node packages/indexer/dist/cli.js serve-agent --config ./indexer.json` on a separate port or instead of `serve`. The ordinary server does not expose these routes.
+
+| GET path | CLI query |
+| --- | --- |
+| `/agent-grants/ACCOUNT_KEY` | `agent-grants` with optional `cursor` |
+| `/agent-transaction/TXID` | `agent-transaction` |
+
+The two Agent Key GET routes require a loopback listener and client. They report the deployment record digest and Agent Key rules digest alongside the checkpoint. Both read one ready snapshot with an active grant schedule. Grant pages carry up to 50 stored rows and a snapshot-bound `nextCursor`. Each row includes the ordinary owner balance for that asset and a conditional limit at the next block. The transaction view includes its position, operation, status, effect, grant and asset identifiers, remaining amounts, actual spend, failure reason and applicable allocations. Its context supplies network, tip, state hash and activation record digest. See the [Agent Key reader](agent-pay-and-verify.md) for interpreting the result.
+
 Encode path arguments and query parameter values for URLs. For the same
 checkpoint and arguments, the response body matches CLI stdout byte for byte,
 including its trailing newline. Data queries use `{ context, result }`.

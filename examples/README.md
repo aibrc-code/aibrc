@@ -14,6 +14,9 @@ npm run build
 | [transfer-batch.mjs](transfer-batch.mjs) | `node examples/transfer-batch.mjs 25` | Encode 1–25 recipient allocations of one asset |
 | [decode.mjs](decode.mjs) | `node examples/decode.mjs` | Decode Signet Deploy or Transfer payload hex |
 | [state-hash.mjs](state-hash.mjs) | `node examples/state-hash.mjs` | Recompute a published non-empty state hash |
+| [agent-key-delegate.mjs](agent-key-delegate.mjs) | `node examples/agent-key-delegate.mjs` | Encode a first grant of 10 tokens and decode its context |
+| [agent-key-transfer-for.mjs](agent-key-transfer-for.mjs) | `node examples/agent-key-transfer-for.mjs` | Allocate 1 and 0.5 tokens with input 1 authorizing the payment |
+| [agent-key-revoke.mjs](agent-key-revoke.mjs) | `node examples/agent-key-revoke.mjs` | Compare revoking one grant and revoking all grants |
 
 These offline Signet examples make no network requests and do not sign or broadcast. Output indexes and heights are illustrative. Amounts are integer base units with the protocol's fixed display precision of 8. The batch default is 25; the 25-recipient sample is 168 bytes and uses the Extended Profile.
 

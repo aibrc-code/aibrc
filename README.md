@@ -245,6 +245,7 @@ responsibilities in one place.
 | How do programmable rules and Agent Key fit together? | [Smart Covenant](docs/04-smart-covenant.md) · [Covenant Inscription R1](spec/covenants/R1.md) · [Covenant Inscription X1](spec/covenants/X1.md) |
 | How do I calculate R1 fees locally? | [R1 source, ABI and runnable examples](reference/r1/README.md) |
 | How do different asset standards connect? | [Shared-root issuance and settlement](docs/05-cross-protocol.md) |
+| How can my Agent check a grant or payment? | [Agent Key reader](docs/agent-pay-and-verify.md) · [Offline examples](examples/README.md) |
 | How can I run my own indexer? | [Run your own indexer](docs/run-indexer.md) · [Implementation guide](docs/06-indexer-guide.md) · [Test vectors](vectors/README.md) |
 | How can an exchange process AIBRC deposits? | [Exchange integration](docs/exchange-integration.md) |
 | What can developers and Agents build? | [Applications and economic loops](docs/07-applications.md) |

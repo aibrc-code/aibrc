@@ -8,8 +8,8 @@ finished report. Each is a useful job for an Agent with a clear task and a visib
 
 Start with an assistant that gathers information, calculates applicable fees and prepares an action for
 the user to review. A recurring service can then develop the explicit authority needed for routine work.
-The owner keeps the owner key; a future authorized Agent operates through its own working key or scoped
-application credential.
+The owner keeps the owner key. A delegated payment uses the Agent’s own working key.
+[Check a grant or payment](../agent-pay-and-verify.md) with public addresses or a transaction ID.
 
 ## Why it matters
 
@@ -82,7 +82,7 @@ Owner defines the asset, total allowance and valid heights
 | **Who can act** | Address A grants authority to address B. B signs with its own key. |
 | **Which asset** | Asset X |
 | **Total allowance** | Up to 1,000 units of X across the grant |
-| **Block window** | Heights 950,000–954,320 in this example |
+| **Block window** | From the block after the grant confirms through its expiry block, inclusive |
 | **Revocation** | A revokes the grant. The revocation takes effect when confirmed. |
 
 ## Building the first version
@@ -103,7 +103,7 @@ acceptance check evaluates service delivery. Native grants additionally need con
 across canonical state, hashes, snapshots, undo, replay, wallets and signing tools, including after a
 restart or reorganization. These are the implementation responsibilities behind the permission model.
 
-`grantId + ownerPermitNonce + remaining allowance + height bounds`.
+Check the exact grant ID, the owner’s current permission generation, the remaining allowance and the valid block range.
 
 ## Where it can lead
 

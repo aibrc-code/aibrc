@@ -22,6 +22,7 @@ SITE_ASSETS = (
 EXAMPLE_FILES = tuple("examples/" + name for name in (
     "README.md", "deploy.mjs", "transfer-single.mjs", "transfer-batch.mjs",
     "decode.mjs", "state-hash.mjs", "indexer-demo.mjs",
+    "agent-key-delegate.mjs", "agent-key-transfer-for.mjs", "agent-key-revoke.mjs",
 ))
 
 

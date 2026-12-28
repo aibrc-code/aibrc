@@ -44,6 +44,7 @@ nav:
       - Code examples: docs/quickstart.md
       - Smart Covenant: docs/04-smart-covenant.md
       - Cross-protocol: docs/05-cross-protocol.md
+      - Agent Key reader: docs/agent-pay-and-verify.md
       - Run your own indexer: docs/run-indexer.md
       - Indexer guide: docs/06-indexer-guide.md
       - Applications:

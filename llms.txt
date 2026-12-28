@@ -8,6 +8,8 @@ AIBRC has no official token. Applications can issue assets under its rules. A Bi
 
 Agent Key authorization (AIP-0001) and delivery outputs (AIP-0009) are active on Bitcoin mainnet. See the [mainnet activation record](https://aibrc.io/#activation-context).
 
+[Agent Key reader](https://aibrc.io/docs/agent-pay-and-verify/). From the built repository run `node tools/agent-cli/cli.mjs status --agent AGENT_ADDRESS --light --owner OWNER_ADDRESS` to estimate a grant, or `node tools/agent-cli/cli.mjs verify --txid TXID` for a Transfer or Agent Key transaction including transfer_for. Read chain, estimate and settled separately. Start the synchronized local indexer with `serve-agent` and add `--indexer http://127.0.0.1:8787` for the result and, on status, the next-block limit. Without it settled is UNKNOWN_WITHOUT_INDEXER. Read only. Never request a private key.
+
 [Protocol milestones](https://aibrc.io/docs/milestones/) · [Mainnet activation JSON](https://aibrc.io/config/aibrc-activation.json) · [Proposed indexer execution layer (AIP-0010)](https://aibrc.io/proposals/AIP-0010-indexer-execution/)
 
 To verify a CREATE, use the delivery transaction ID with [get-transfer](https://aibrc.io/docs/run-indexer/). Check APPLIED status, asset ID, receiver account, atomic amount and deliveryVout. Use state-at to match the block hash with Bitcoin and compare stateHash with an independent replay at the same height. Require matching rule context and tip across both reads. A past allocation does not establish a current balance.

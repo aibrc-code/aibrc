@@ -1,5 +1,6 @@
 import type { RecipientTransferQuery } from './query/contracts.js';
 import { MAX_PERSISTENT_QUERY_HEIGHTS, MAX_PERSISTENT_QUERY_ITEMS, PersistentQueryInputError } from './query/query-service.js';
+import { AGENT_KEY_RULES_DIGEST } from './engine/agent-key-snapshot.js';
 import { openLocalQuery } from './runtime.js';
 
 const arity = {
@@ -9,6 +10,8 @@ const arity = {
   'get-asset': 1,
   balances: 1,
   'get-transfer': 1,
+  'agent-grants': 1,
+  'agent-transaction': 1,
   'verify-state': 0,
   incoming: 4,
   balance: 2,
@@ -82,11 +85,25 @@ function withContext(read: ReadQuery): ReadQuery {
   };
 }
 
+function agentRead(read: ReadQuery): ReadQuery {
+  return local => {
+    const context = local.status();
+    const k = context.runtimeIdentity.agentKey?.activationHeight;
+    if (context.status !== 'READY' || !context.canonicalTip || !k || context.canonicalTip.height < k ||
+        context.lastVerifiedHeight !== context.canonicalTip.height)
+      throw new Error('QUERY_READY_SNAPSHOT_REQUIRED');
+    return { context: { network: context.network, status: context.status, canonicalTip: context.canonicalTip,
+      stateHash: context.stateHash, agentKeyRulesSha256: AGENT_KEY_RULES_DIGEST,
+      activationRecordSha256: context.runtimeIdentity.activationRecordSha256 },
+      result: read(local) };
+  };
+}
+
 export function parseLocalQuery(command: Command, args: readonly string[]): ReadQuery {
   const count = arity[command];
   const positional = args.slice(0, count);
   if (positional.length !== count || positional.some(arg => arg.startsWith('--'))
-    || (command !== 'incoming' && args.length !== count)) invalid('INVALID_ARGUMENTS');
+    || (command !== 'incoming' && command !== 'agent-grants' && args.length !== count)) invalid('INVALID_ARGUMENTS');
 
   switch (command) {
     case 'status': return local => local.status();
@@ -100,6 +117,24 @@ export function parseLocalQuery(command: Command, args: readonly string[]): Read
     case 'balances': {
       const accountKey = hash(positional[0]!);
       return withContext(local => local.query.listBalancesByAccount(accountKey));
+    }
+    case 'agent-grants': {
+      const agent = hash(positional[0]!);
+      if (args.length !== 1 && (args.length !== 3 || args[1] !== '--cursor' ||
+          !/^[a-zA-Z0-9_-]{1,1024}$/.test(args[2]!))) invalid('INVALID_ARGUMENTS');
+      return agentRead(local => local.storage.readAgentGrants(agent, args[2]));
+    }
+    case 'agent-transaction': {
+      const txid = hash(positional[0]!);
+      return agentRead(local => {
+        const receipt = local.storage.readAgentReceipt(txid);
+        const transfer = receipt.status === 'APPLIED' ? local.query.getTransferByTxid(txid) : null;
+        const applied = transfer && 'senderAccount' in transfer ? transfer : null;
+        if (applied && (applied.assetId !== receipt.assetId || applied.blockHeight !== receipt.position?.height ||
+            applied.txIndex !== receipt.position.txIndex)) throw new Error('TRANSFER_PROJECTION_MISMATCH');
+        const assetLocator = applied ? local.query.getAssetById(applied.assetId)?.locator ?? null : null;
+        return { ...receipt, assetLocator, allocations: applied?.allocations ?? null };
+      });
     }
     case 'get-transfer': {
       const txid = hash(positional[0]!);

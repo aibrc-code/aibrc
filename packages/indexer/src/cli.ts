@@ -15,6 +15,9 @@ const usage = `aibrc-indexer <command> --config <file> [arguments]
   get-asset <asset-id>      Find an asset by its 64-character ID
   balances <account-key>   List positive balances for a script-derived account
   get-transfer <txid>       Read a transfer or CREATE by exact transaction ID
+  agent-grants <agent-account> [--cursor <cursor>]
+                            Read a page of grants from a ready local snapshot
+  agent-transaction <txid>  Read one confirmed protocol outcome and allocations
   incoming <asset-id> <account-key> <from-height> <to-height>
     [--limit <n>] [--cursor <cursor>] [--after <height>:<block-hash>:<tx-index>:<allocation-index>]
                             List applied allocations for a recipient
@@ -22,7 +25,8 @@ const usage = `aibrc-indexer <command> --config <file> [arguments]
                             Read a single asset balance
   state-at <height>         Read the stored state hash at a height
   verify-state             Verify stored canonical state and hash
-  serve                    Serve local read-only GET queries
+  serve                    Serve the original local read-only GET queries
+  serve-agent              Serve only Agent Key reads on loopback
 All Bitcoin RPC calls are read-only. No wallet, signing or broadcast command.`;
 const write = (value: unknown) => process.stdout.write(jsonLine(value));
 
@@ -36,10 +40,10 @@ async function main(args: string[]): Promise<void> {
     write(await runLocalQuery(configFile, parseLocalQuery(command, args)));
     return;
   }
-  if (command !== 'sync-once' && command !== 'follow' && command !== 'serve') throw new Error('UNKNOWN_COMMAND');
+  if (command !== 'sync-once' && command !== 'follow' && command !== 'serve' && command !== 'serve-agent') throw new Error('UNKNOWN_COMMAND');
   if (args.length !== 0) throw new Error('INVALID_ARGUMENTS');
-  if (command === 'serve') {
-    const server = await startLocalQueryServer(configFile);
+  if (command === 'serve' || command === 'serve-agent') {
+    const server = await startLocalQueryServer(configFile, command === 'serve-agent');
     const stop = () => { server.close(); };
     process.once('SIGINT', stop); process.once('SIGTERM', stop);
     server.once('close', () => { process.off('SIGINT', stop); process.off('SIGTERM', stop); });

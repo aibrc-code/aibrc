@@ -156,3 +156,67 @@ test('an installed activation cannot disappear or be replaced during sync',async
     await assert.rejects(s.sync(),/ACTIVATION_RECORD_INVALID/);
   } finally { s.close(); }
 });
+
+test('local Agent Key CLI and loopback GET use one checkpoint, report NO_OP and track rollback',async t=>{
+  const {spawn,execFileSync,spawnSync}=await import('node:child_process');
+  const {fileURLToPath}=await import('node:url');
+  const {once}=await import('node:events');
+  const cli=process.env.INDEXER_TEST_CLI ?? fileURLToPath(new URL('../dist/cli.js',import.meta.url));
+  const f=await setup(t);
+  f.set(wire(record(2,2)));
+  await f.sync(f.blocks);
+  const call=(command,key)=>JSON.parse(execFileSync(process.execPath,
+    [cli,command,'--config',f.cfg,key],{encoding:'utf8',stdio:['ignore','pipe','pipe']}));
+  const start=async(command)=>{
+    const child=spawn(process.execPath,[cli,command,'--config',f.cfg],{stdio:['ignore','pipe','ignore']});
+    t.after(()=>child.kill());
+    const [data]=await once(child.stdout,'data',{signal:AbortSignal.timeout(8000)});
+    return 'http://127.0.0.1:'+JSON.parse(data).port;
+  };
+  const url=await start('serve-agent');
+  const original=await start('serve');
+  assert.equal((await fetch(original+'/agent-grants/'+bobKey)).status,404);
+  assert.equal((await fetch(original+'/agent-transaction/'+id(f.valid))).status,404);
+  assert.equal((await fetch(url+'/status')).status,404);
+  assert.equal((await fetch(original+'/status')).status,200);
+  const calls=f.rpc.calls.length;
+  const grants=call('agent-grants',bobKey);
+  assert.equal(grants.context.canonicalTip.height,4);
+  assert.equal(grants.context.status,'READY');
+  assert.equal(grants.result.grants.length,1);
+  const [item]=grants.result.grants;
+  assert.deepEqual([item.owner,item.assetId,item.height,item.cap,item.remaining,item.expiry,item.status],
+    [aliceKey,f.assetId,2,'60','55',50,'ACTIVE']);
+  assert.equal(item.nextBlockLimit,'55');
+  assert.equal(item.ownerBalance,'820');
+  assert.equal(grants.context.agentKeyRulesSha256,record(2,2).agentKeyRulesSha256);
+  const payment=call('agent-transaction',id(f.valid));
+  assert.deepEqual(payment.context,grants.context);
+  assert.equal(payment.result.grantId,item.grantId);
+  assert.equal(payment.result.effect,'SPENT');
+  assert.equal(payment.result.actualSpent,'5');
+  assert.equal(payment.result.remainingBefore,'60');
+  assert.equal(payment.result.remainingAfter,'55');
+  assert.deepEqual(payment.result.allocations,[{receiverAccount:carolKey,amount:'5'}]);
+  const failed=call('agent-transaction',id(f.early));
+  assert.equal(failed.result.status,'NO_OP');
+  assert.equal(failed.result.failureReason,'GRANT_NOT_ACTIVE');
+  assert.equal(failed.result.allocations,null);
+  for(const [name,key,want] of [['agent-grants',bobKey,grants],['agent-transaction',id(f.valid),payment]]){
+    const response=await fetch(url+'/'+name+'/'+key);
+    assert.equal(response.status,200);
+    assert.deepEqual(await response.json(),want);
+    assert.equal((await fetch(url+'/'+name+'/bad')).status,400);
+    assert.equal((await fetch(url+'/'+name+'/'+key+'?unknown=1')).status,400);
+  }
+  assert.equal(f.rpc.calls.length,calls);
+  await f.sync(f.fork);
+  assert.deepEqual(call('agent-grants',bobKey).result.grants,[]);
+  assert.equal(call('agent-transaction',id(f.valid)).result.status,'UNKNOWN');
+  f.config.http.host='0.0.0.0';
+  f.set(wire(record(2,2)));
+  const refused=spawnSync(process.execPath,[cli,'serve-agent','--config',f.cfg],
+    {encoding:'utf8',timeout:5000});
+  assert.equal(refused.status,1);
+  assert.match(refused.stderr,/AGENT_QUERY_LOOPBACK_REQUIRED/);
+});

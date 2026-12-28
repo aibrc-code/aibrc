@@ -10,7 +10,7 @@ function json(response: ServerResponse, status: number, value: unknown): void {
   response.end(body);
 }
 
-async function respond(configFile: string, request: IncomingMessage, response: ServerResponse): Promise<void> {
+async function respond(configFile: string, agentOnly: boolean, request: IncomingMessage, response: ServerResponse): Promise<void> {
   if (request.method !== 'GET') {
     response.setHeader('Allow', 'GET');
     json(response, 405, { error: 'METHOD_NOT_ALLOWED' });
@@ -19,7 +19,9 @@ async function respond(configFile: string, request: IncomingMessage, response: S
   try {
     const url = new URL(request.url ?? '/', 'http://127.0.0.1');
     const [command, ...segments] = url.pathname.slice(1).split('/');
-    if (!command || !isLocalQuery(command)) {
+    if (!command || !isLocalQuery(command) ||
+        command.startsWith('agent-') !== agentOnly ||
+        (agentOnly && !['127.0.0.1', '::1'].includes(request.socket.remoteAddress ?? ''))) {
       json(response, 404, { error: 'UNKNOWN_QUERY_PATH' });
       return;
     }
@@ -38,10 +40,12 @@ async function respond(configFile: string, request: IncomingMessage, response: S
   }
 }
 
-export async function startLocalQueryServer(configFile: string) {
+export async function startLocalQueryServer(configFile: string, agentOnly = false) {
   const { config } = loadContext(configFile);
   const listen = config.http ?? DEFAULT_HTTP_LISTEN;
-  const server = createServer((request, response) => { void respond(configFile, request, response); });
+  const loopback = listen.host === '127.0.0.1' || listen.host === '::1';
+  if (agentOnly && !loopback) throw new Error('AGENT_QUERY_LOOPBACK_REQUIRED');
+  const server = createServer((request, response) => { void respond(configFile, agentOnly, request, response); });
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
     server.listen(listen.port, listen.host, () => {

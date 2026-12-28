@@ -19,12 +19,11 @@ function publicIdentity(context: RuntimeContext) {
     namePolicyVersion: base.namePolicyVersion, inputAuthorizationRuleId: base.inputAuthorizationRuleId,
   };
   const schedule = context.schedule;
-  if (!schedule) return identity;
-  return Object.assign(identity, {
+  return Object.assign(identity, schedule ? {
     activationRecordSha256: schedule.activationRecordSha256,
     deliveryActivationHeight: schedule.deliveryActivationHeight,
     agentKey: { activationHeight: schedule.agentKey.activationHeight, protocolManifestSha256: schedule.agentKey.protocolManifestSha256 },
-  });
+  } : {});
 }
 
 function openStorage(context: RuntimeContext, readOnly: boolean): SqliteIndexerStorage {

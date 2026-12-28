@@ -163,3 +163,24 @@ test('short documentation excerpts execute with the declared shared setup and in
   const indexer = readFileSync(new URL('../docs/06-indexer-guide.md', import.meta.url), 'utf8');
   assert.equal(execute(excerpt(indexer, 'state-hash'), 'stateHash', prefix), vector.expected.stateHash);
 });
+
+test('four Agent Key instructions round-trip and payment and revocation use the same grant', async () => {
+  const { decodeAgentKeyInstruction, encodeAgentKeyInstruction, deriveGrantId, deriveAccountKey } = await import('@aibrc/protocol');
+  const grant=run('agent-key-delegate.mjs'), pay=run('agent-key-transfer-for.mjs');
+  const [revoke,all]=run('agent-key-revoke.mjs');
+  for(const {payloadHex,instruction} of [grant,pay,revoke,all]) {
+    const decoded=decodeAgentKeyInstruction(Buffer.from(payloadHex,'hex'));
+    assert.equal(decoded.network,NetworkId.SIGNET);
+    assert.equal(encodeAgentKeyInstruction(decoded).toString('hex'),payloadHex);
+    assert.deepEqual(JSON.parse(JSON.stringify(decoded,(_,v)=>typeof v==='bigint'?String(v):v)),instruction);
+  }
+  assert.equal(grant.instruction.cap,'1000000000');
+  assert.equal(grant.instruction.expiry,850000);
+  assert.equal(pay.instruction.authInputIndex,1);
+  assert.equal(pay.instruction.grantId,deriveGrantId(NetworkId.SIGNET,'33'.repeat(32),
+    deriveAccountKey('5120'+'11'.repeat(32)),grant.instruction.assetId));
+  assert.deepEqual(pay.instruction.allocations.map(a=>a.amount),['100000000','50000000']);
+  assert.equal(revoke.instruction.grantId,pay.instruction.grantId);
+  assert.equal(all.instruction.operation,'revoke_all');
+  assert.equal('grantId' in all.instruction,false);
+});

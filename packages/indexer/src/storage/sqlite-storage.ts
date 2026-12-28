@@ -975,10 +975,38 @@ export class SqliteIndexerStorage implements StorageAdapter {
     return row.hash;
   }
 
-  /** In-process capability on a read-only SQLite handle. No URL or generic RPC dispatch. */
+  /** These projections share the verified snapshot already held by openLocalQuery. */
+  readAgentGrants(agent: string, cursor?: string) {
+    const reader = this.localAgentKeys();
+    const page = reader.list({ role: "agent", account: agent, limit: 50, cursor });
+    const grants = page.items.map(row => {
+      if (!row.owner || !row.assetId || row.agent !== agent) throw Error("AGENT_KEY_CONTEXT_UNAVAILABLE");
+      const { grant, balance, view } = reader.context(row.owner, agent, row.assetId);
+      if (!grant || grant.id !== row.id || grant.remaining !== row.remaining) throw Error("AGENT_KEY_CONTEXT_UNAVAILABLE");
+      if (view.height === null) throw Error("AGENT_KEY_CONTEXT_UNAVAILABLE");
+      const next = view.height + 1;
+      const available = BigInt(balance) < BigInt(grant.remaining) ? balance : grant.remaining;
+      const usableNextBlock = row.status !== "OLD_EPOCH" && next > grant.height && next <= grant.expiry;
+      return { grantId: row.id, owner: row.owner, assetId: row.assetId, status: row.status,
+        ownerBalance: balance, nextBlockLimit: usableNextBlock ? available : "0",
+        remaining: grant.remaining, cap: grant.cap, height: grant.height, expiry: grant.expiry, txid: grant.txid };
+    });
+    return { agent, grants, nextCursor: page.nextCursor };
+  }
+
+  readAgentReceipt(txid: string) {
+    const { transaction: tx } = this.localAgentKeys().transaction(txid);
+    return { position: tx.position, status: tx.status, operation: tx.result?.operation ?? null,
+      grantId: tx.result?.grantId ?? null, assetId: tx.verifiedAssetId,
+      effect: tx.effect?.disposition ?? null, remainingBefore: tx.remainingBefore,
+      remainingAfter: tx.remainingAfter, actualSpent: tx.effect ? tx.actualSpent : null,
+      failureReason: tx.failureReason };
+  }
+
+  /** In-process only. Never expose the full reader or start a nested transaction. */
   private localAgentKeys() {
-    if(!this.readOnly)throw Error("AGENT_KEY_QUERY_REQUIRES_READ_ONLY");
-    return new SqliteAgentKeyQuery(this.db,read=>this.transaction(()=>{
+    if(!this.readOnly || !this.db.isTransaction)throw Error("AGENT_KEY_QUERY_REQUIRES_READ_SNAPSHOT");
+    return new SqliteAgentKeyQuery(this.db,read=>{
       const committed=this.readCommittedHead();
       const activeSchema=this.metadata("schema_version")==="3";
       const head=committed?.lastVerifiedHeight!=null?this.readQueryProjectionHead():null;
@@ -988,7 +1016,7 @@ export class SqliteIndexerStorage implements StorageAdapter {
         head.canonicalTip.height>=this.deliveries.session.activationHeight),view:{network:networkId(this.options.network),sourceStatus:committed?.status??null,rulesSha256:AGENT_KEY_RULES_DIGEST,
         protocolManifestSha256:this.options.agentKey?.protocolManifestSha256??null,activationHeight:this.options.agentKey?.activationHeight??null,
         height:head?.canonicalTip.height??null,blockHash:head?.canonicalTip.hash??null,stateHash:head?.stateHash??null}});
-    },true),txid=>this.readOutcomeByTxid(txid));
+    },txid=>this.readOutcomeByTxid(txid));
   }
 
   readQueryProjectionHead(): QuerySnapshotContract {

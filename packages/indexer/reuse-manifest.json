@@ -124,8 +124,8 @@
       "source": "packages/aibrc-indexer-sqlite/src/sqlite-storage.ts",
       "target": "packages/indexer/src/storage/sqlite-storage.ts",
       "sourceSha256": "8fa0787e2c93b9474b00d4e5e320bec2cec114def803209ab615e86fa5dcb13f",
-      "adaptation": "local imports, public runtime pin and checked legacy transition, snapshot read, backup typing and historical CREATE lookup; omit service-only accounting and operation controls",
-      "targetSha256": "826c47f3073460b70f6d33c330b72f5e1ff7c76216d952df5b11e2c536c360c1"
+      "adaptation": "local imports, public runtime pin and checked legacy transition, snapshot read, backup typing, historical CREATE lookup and read-only Agent Key projections; omit service-only accounting and operation controls",
+      "targetSha256": "27d37f9259733d8523b93a0da6030c9ba24d42379fb29ca04097eae8ee75c23d"
     },
     {
       "source": "packages/aibrc-indexer-sqlite/src/transfer-history.ts",
