@@ -2,6 +2,8 @@
 
 AIBRC balances live at Bitcoin addresses, so a BTC payment and an AIBRC transfer instruction can be written into one Bitcoin transaction and co-signed through PSBT: a single-transaction atomic exchange on Bitcoin L1. AiBTC Block Swap is a live application of this path. See: https://aibrc.io/docs/05-cross-protocol/#psbt-coordinate-a-signed-exchange
 
+AIBRC has no official token. Applications can issue assets under its rules. A Bitcoin transaction ID identifies the payment and the asset instruction together. Verify signature coverage and replay the AIBRC result before reporting an atomic exchange. For MOVE, compare the actual allocation with the agreed terms, including any partial allocation. [Settlement conditions](https://aibrc.io/docs/05-cross-protocol/#settlement-conditions-four-separate-questions)
+
 Agent Key authorization (AIP-0001) and delivery outputs (AIP-0009) are active on Bitcoin mainnet. See the [mainnet activation record](https://aibrc.io/#activation-context).
 
 [Protocol milestones](https://aibrc.io/docs/milestones/) · [Mainnet activation JSON](https://aibrc.io/config/aibrc-activation.json) · [Proposed indexer execution layer (AIP-0010)](https://aibrc.io/proposals/AIP-0010-indexer-execution/)
@@ -392,9 +394,14 @@ effects. PSBT provides a familiar format for that collaboration.
 
 `PSBT coordination + correct sighash coverage + protocol-leg validation`.
 
-The example has distinct input roles: the user's BTC payment input uses SINGLE, while the asset lane's
-authorization input uses DEFAULT. The core Transfer authority rules still apply to that authorization
-input. See the [core rules, §6](https://aibrc.io/spec/AIBRC_PROTOCOL_V0.25/),
+In one example, the BTC payer signs with SINGLE and the asset authorizer signs with DEFAULT.
+SINGLE commits to the output at the signing input’s index. It does not bind a quantity written only in a different output.
+For Taproot key-path signatures, DEFAULT and ALL commit to all outputs. Check the mode on each input.
+
+One transaction ID identifies the BTC payment and the asset instruction. Bitcoin verifies the transaction and its
+signatures. An AIBRC indexer replays the applicable rules against the state immediately before this transaction.
+For a [delivery output](https://aibrc.io/proposals/AIP-0009-delivery-output/), verify the actual CREATE allocation or replay MOVE in input and leg order.
+A MOVE can allocate less than the amount requested. A Bitcoin confirmation alone cannot establish delivery. See the [core rules, §6](https://aibrc.io/spec/AIBRC_PROTOCOL_V0.25/),
 [BIP174's PSBT format and roles](https://github.com/bitcoin/bips/blob/master/bip-0174.mediawiki), and
 [BIP341's signature-message commitments](https://github.com/bitcoin/bips/blob/master/bip-0341.mediawiki#common-signature-message).
 

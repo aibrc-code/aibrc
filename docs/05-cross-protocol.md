@@ -122,9 +122,14 @@ effects. PSBT provides a familiar format for that collaboration.
 
 `PSBT coordination + correct sighash coverage + protocol-leg validation`.
 
-The example has distinct input roles: the user's BTC payment input uses SINGLE, while the asset lane's
-authorization input uses DEFAULT. The core Transfer authority rules still apply to that authorization
-input. See the [core rules, §6](../spec/AIBRC_PROTOCOL_V0.25.md),
+In one example, the BTC payer signs with SINGLE and the asset authorizer signs with DEFAULT.
+SINGLE commits to the output at the signing input’s index. It does not bind a quantity written only in a different output.
+For Taproot key-path signatures, DEFAULT and ALL commit to all outputs. Check the mode on each input.
+
+One transaction ID identifies the BTC payment and the asset instruction. Bitcoin verifies the transaction and its
+signatures. An AIBRC indexer replays the applicable rules against the state immediately before this transaction.
+For a [delivery output](../proposals/AIP-0009-delivery-output.md), verify the actual CREATE allocation or replay MOVE in input and leg order.
+A MOVE can allocate less than the amount requested. A Bitcoin confirmation alone cannot establish delivery. See the [core rules, §6](../spec/AIBRC_PROTOCOL_V0.25.md),
 [BIP174's PSBT format and roles](https://github.com/bitcoin/bips/blob/master/bip-0174.mediawiki), and
 [BIP341's signature-message commitments](https://github.com/bitcoin/bips/blob/master/bip-0341.mediawiki#common-signature-message).
 

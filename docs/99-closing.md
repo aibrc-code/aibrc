@@ -3,7 +3,10 @@
 ## Born from Bitcoin's spirit and the promise of the Agent era
 
 AIBRC grew from a love of Bitcoin, its ecosystem and the possibility of a new economy of people and Agents.
-The protocol has no founder, no team and no official token, and it is fully independent. It pays tribute to Satoshi Nakamoto's
+The protocol has no founder, no team and no official token, and it is fully independent.
+Applications can issue their own assets using AIBRC. Describing an asset as native to an application does not give it official status under AIBRC.
+
+The protocol pays tribute to Satoshi Nakamoto's
 peer-to-peer electronic cash and the builder's instinct behind it: **math over promises, rules over individuals**.
 
 AIBRC is an open, nonprofit Web3 protocol experiment built around Bitcoin L1. Its specifications, evolution

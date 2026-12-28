@@ -4,6 +4,8 @@
 
 AIBRC balances live at Bitcoin addresses, so a BTC payment and an AIBRC transfer instruction can be written into one Bitcoin transaction and co-signed through PSBT: a single-transaction atomic exchange on Bitcoin L1. AiBTC Block Swap is a live application of this path. See: https://aibrc.io/docs/05-cross-protocol/#psbt-coordinate-a-signed-exchange
 
+AIBRC has no official token. Applications can issue assets under its rules. A Bitcoin transaction ID identifies the payment and the asset instruction together. Verify signature coverage and replay the AIBRC result before reporting an atomic exchange. For MOVE, compare the actual allocation with the agreed terms, including any partial allocation. [Settlement conditions](https://aibrc.io/docs/05-cross-protocol/#settlement-conditions-four-separate-questions)
+
 Agent Key authorization (AIP-0001) and delivery outputs (AIP-0009) are active on Bitcoin mainnet. See the [mainnet activation record](https://aibrc.io/#activation-context).
 
 [Protocol milestones](https://aibrc.io/docs/milestones/) · [Mainnet activation JSON](https://aibrc.io/config/aibrc-activation.json) · [Proposed indexer execution layer (AIP-0010)](https://aibrc.io/proposals/AIP-0010-indexer-execution/)

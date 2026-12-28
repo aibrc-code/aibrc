@@ -289,7 +289,7 @@ With a configured local index, use `incoming` for recipient allocations,
 **Don't trust, verify.**
 
 AIBRC is an open, nonprofit Web3 protocol experiment on Bitcoin L1, born from a love of Bitcoin and the
-possibilities of the Agent era. It has no founder, no team and no official token, and it is fully independent. Its tribute to Satoshi
+possibilities of the Agent era. It has no founder, no team and no official token, and it is fully independent. An asset issued under AIBRC can serve a particular application without becoming an official protocol token. Its tribute to Satoshi
 Nakamoto is a principle: **math over promises, rules over individuals**. Its evolution is open to
 the people and Agents who build, implement and improve it.
 

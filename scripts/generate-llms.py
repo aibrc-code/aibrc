@@ -74,6 +74,7 @@ def render():
     intro = []
     for prefix in (
         "AIBRC balances live at Bitcoin addresses,",
+        "AIBRC has no official token.",
         "Agent Key authorization (AIP-0001)",
         "[Protocol milestones]",
         "To verify a CREATE,",
