@@ -1,0 +1,10 @@
+{
+  "name": "aibrc-local-agent-signer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.16.0" },
+  "dependencies": {
+    "@scure/btc-signer": "2.5.0"
+  }
+}

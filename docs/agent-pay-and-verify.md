@@ -1,6 +1,6 @@
-# Check an Agent Key grant or payment
+# Agent Key payments and verification
 
-Give an AI a public Agent address to check its grants, or a Bitcoin transaction ID to check a payment. The reader uses public data. It has no key input, signing function or broadcast command.
+Use public addresses and transaction IDs to check a grant or payment. An optional local signer can [pay from a grant](#pay-from-an-agent-grant) with a separate working key. The read commands never require a secret.
 
 ## Start from the repository
 
@@ -84,10 +84,105 @@ For an eligible grant the limit is the smaller of the remaining allowance and or
 
 For a payment, report delivery only for an `APPLIED` result with matching identity and allocations. Compare `remainingBefore`, `remainingAfter` and `actualSpent`. For `NO_OP`, read `failureReason`. A Bitcoin fee may still have been paid. `UNKNOWN` is an unresolved lookup. After a reorganization, read the original transaction again.
 
+## Pay from an Agent grant
+
+A local Agent can construct a delegated transfer, have its own working key sign the transaction, submit the bytes directly to Bitcoin and check the result. The owner's wallet signs the grant. It does not sign each payment. The signer runs on the operator's machine. No AiBTC account, hosted service or MCP tool is part of this payment path.
+
+Use the [read-only commands](#read-the-grant) without a signer. Payments require a synchronized local indexer, an approved fee source and a protected signer. The light estimate cannot authorize spending.
+
+### 1. Create a working address locally
+
+This optional package requires a Unix system with a private local filesystem and Unix sockets. Install its locked dependencies separately after the repository build.
+
+```sh
+npm ci --prefix tools/agent-cli/signer --ignore-scripts
+node tools/agent-cli/signer/local.mjs --help
+```
+
+Run the signer as a dedicated OS user. Give the AI access only to the payment socket. The AI must not have write access to the policy, signer code, dependencies, index configuration or secret manager. A second process under the same unrestricted login is not a security boundary.
+
+In the commands below, set `AGENT_DIR` to a **new absolute directory** outside the checkout and `AGENT_SOCKET` to an absolute socket path in a separate protected directory. `unlock-source` stands for a local secret manager command you supply. It pipes the same high-entropy unlock value to each command as a single line of 16–1,024 bytes. Never paste a secret into a prompt, a command argument or an example.
+
+```sh
+unlock-source | node tools/agent-cli/signer/local.mjs init --dir "$AGENT_DIR" --type p2tr
+```
+
+The key is generated locally. Choose `p2tr` for a bc1p key-path address or `p2wpkh` for a bc1q address. Initialization returns only the network, type and public address. The private working key is encrypted in `agent.sqlite`. Keep the unlock value separate. Losing either one can make the fee funds inaccessible. Stop the signer before making a protected backup. Never operate two copies of the vault or roll back its journal.
+
+### 2. Set the grant and fee policy
+
+The owner grants this exact address a limited amount of **one AIBRC asset** in a compatible wallet or application. Verify the grant TXID to obtain the grant ID. Supply a small, separate BTC fee budget to the same working address. Confirm the specific funding outputs are free of other assets before approving them. A public BTC balance alone cannot prove that.
+
+Create `policy.json` in the private directory with mode 0600 as the signer user. The fields below are placeholders. The grant ID, asset ID and each funding TXID use 64 lowercase hexadecimal characters. A funding outpoint ends with a colon and its zero-based output index.
+
+```json
+{
+  "agent": "AGENT_ADDRESS",
+  "owner": "OWNER_ADDRESS",
+  "assetId": "ASSET_ID",
+  "grantId": "GRANT_ID",
+  "recipients": ["RECIPIENT_ADDRESS"],
+  "maxAmount": "2.50",
+  "maxFeeRate": 20,
+  "maxFeeSats": 3000,
+  "feeOutpoints": ["FUNDING_TXID:0"],
+  "reuseChange": false,
+  "indexer": "http://127.0.0.1:8787",
+  "btcApi": "https://mempool.space/api"
+}
+```
+
+- The local recipient list and per-payment cap are additional operator controls. AIP-0001 itself has a cumulative cap and expiry. Any caller with socket access may request multiple payments within the limits.
+- `maxAmount` and `--amount` are decimal **tokens**, with up to eight decimals. One token is 100,000,000 base units. The fee rate is a positive integer in sat/vB. The default fee limits are 50 sat/vB and 10,000 sats per payment if omitted. The operator can change the policy, the AI cannot override the limits in a payment request.
+- The signer selects confirmed, unspent, approved coins belonging to its own script. Automatic selection skips coins of 1,000 sats or less. Repeating `--utxo TXID:VOUT` selects exact approved inputs, including small ones. With `reuseChange` enabled, confirmed change from the last resolved payment is also eligible after its origin and unspent status are checked.
+- The operator chooses a trusted Esplora service. Optional `crossCheck` names a second service for reads only. Broadcast uses only `btcApi`. Keep `indexer` on loopback. Public data sources see queries and the network address.
+
+### 3. Start the services
+
+Start [the local indexer](#check-the-protocol-result) with `serve-agent`. Then start the signer in its own protected session. For separate OS users, set `AGENT_GID` to a dedicated numeric local group shared with the AI user. The socket directory must belong to the signer, allow that group to traverse it and deny group and other writes. Keep the private vault directory at 0700.
+
+```sh
+unlock-source | node tools/agent-cli/signer/local.mjs serve --dir "$AGENT_DIR" --socket "$AGENT_SOCKET" --socket-gid "$AGENT_GID"
+```
+
+Omit `--socket-gid` for an owner-only socket. The signer reports READY after unlocking and checking its policy. It reads the operator policy again before signing. Use a single vault and a single service. Protect the AI's access to the socket as spending authority.
+
+### 4. Preview, then explicitly submit
+
+The AI needs only the socket and public payment terms. A preview runs the checks and returns a proposed TXID, fee, outputs, token quantity and change. No signature is created. Replace all placeholders.
+
+```sh
+node tools/agent-cli/cli.mjs pay --socket "$AGENT_SOCKET" --grant-id GRANT_ID --to RECIPIENT_ADDRESS --amount 1.25 --fee-rate 2
+```
+
+The signer checks the original grant and operator policy, indexer snapshot, current allowance, ordinary owner balance and the next block against expiry. Its single-recipient layout sends 546 sats to the recipient, writes one transfer_for instruction and returns any change to the working address. If a change output would be below 546 sats, the remaining sats go to the fee within the configured limits. The preview is not a reservation. The signer rebuilds and checks the payment at submission.
+
+**Only when authorized to pay**, add `--broadcast --request-id STABLE_ID` to the preview command. Assign one unique, nonsecret ID to each business payment and persist it before calling the tool. Use the same ID and terms for retries. Never use a new ID to work around an uncertain result. A transaction confirmed after expiry may cost a fee even if the delegated payment does not execute.
+
+The signer checks the unsigned instructions and outputs, signs its own inputs, decodes the signed transaction again, and commits the transaction ID and input reservations to a local journal before submitting the final bytes. The journal stores no raw signed transaction. The tool never broadcasts a second time for the same request ID.
+
+### 5. Reconcile the original payment
+
+```sh
+node tools/agent-cli/cli.mjs reconcile --socket "$AGENT_SOCKET" --request-id STABLE_ID
+node tools/agent-cli/cli.mjs verify --txid TXID --indexer http://127.0.0.1:8787
+```
+
+| Result | Meaning |
+| --- | --- |
+| PREVIEW | A proposed transaction only. No payment has been sent. |
+| SUBMITTED | The Bitcoin service returned the expected TXID. Wait for confirmation. |
+| BROADCAST_UNKNOWN or a broken connection | The submission outcome is uncertain. Reconcile the original request ID. |
+| UNCONFIRMED or UNRESOLVED | The transaction or protocol evidence is not ready. Keep the original request. |
+| APPLIED | The synchronized indexer recorded matching allocations. Check the receipt and block. |
+| NO_OP | The instruction had no payment effect. The BTC outputs and miner fee can still have been spent. |
+
+Reconciliation marks a request complete only after matching the original transaction and its indexed outcome. Until then, the signer holds new payments from this vault. A journal replay records what was previously observed. Recheck after a reorganization. If a transaction never appears or the stored block no longer matches, stop and investigate the original transaction. This version has no automatic rebroadcast, replacement or forced unlock.
+
 ## Data sources and limits
 
 By default the reader sends GET requests to `https://mempool.space/api`. Select another [Esplora-compatible source](https://github.com/Blockstream/esplora/blob/master/API.md) with `--btc-api`. A second source is optional. Each operator sees the queries and network address. For privacy use your own Esplora service. A Bitcoin Core JSON-RPC port does not speak this API.
 
 Light mode uses at most ten pages of 25 confirmed transactions per address. Missing pages, an uncertain pre-state or an unresolved grant give an unknown estimate. It never produces a verified balance or a protocol state hash. A provider can omit evidence. For independent state, replay Bitcoin blocks with your own indexer.
 
-A change of tip, a bad proof, conflicting sources, a timeout or a rate limit stops the query. Check the original transaction again later. Amounts and fees in this guide are illustrative. [AIP-0001](../proposals/AIP-0001-delegation-v1.md) defines the rules.
+For an active address with more than 250 confirmed transactions, use the local indexer. A change of tip, a bad proof, conflicting sources, a timeout or a rate limit stops the query. Check the original transaction again later. Amounts and fees in this guide are illustrative. [AIP-0001](../proposals/AIP-0001-delegation-v1.md) defines the rules.

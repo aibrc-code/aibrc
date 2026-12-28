@@ -12,6 +12,7 @@
     "typecheck": "npm run typecheck --workspace @aibrc/protocol && npm run typecheck --workspace @aibrc/indexer",
     "test:sign": "node --test tools/sign/sign.test.mjs",
     "examples:check": "node --test examples/examples.test.mjs",
+    "test:agent-pay": "node --test --test-concurrency=1 tools/agent-cli/signer/*.test.mjs",
     "test:agent-cli": "node --test --test-concurrency=1 tools/agent-cli/*.test.mjs",
     "test": "npm run test --workspace @aibrc/protocol && npm run test:indexer && npm run test:r1 && npm run test:agent-cli",
     "test:r1": "node --test reference/r1/r1.test.mjs",

@@ -9,7 +9,7 @@ finished report. Each is a useful job for an Agent with a clear task and a visib
 Start with an assistant that gathers information, calculates applicable fees and prepares an action for
 the user to review. A recurring service can then develop the explicit authority needed for routine work.
 The owner keeps the owner key. A delegated payment uses the Agent’s own working key.
-[Check a grant or payment](../agent-pay-and-verify.md) with public addresses or a transaction ID.
+[Use a local signer for delegated payments](../agent-pay-and-verify.md#pay-from-an-agent-grant) or [check a grant or payment](../agent-pay-and-verify.md) with public addresses or a transaction ID.
 
 ## Why it matters
 

@@ -76,7 +76,7 @@ def render():
         "AIBRC balances live at Bitcoin addresses,",
         "AIBRC has no official token.",
         "Agent Key authorization (AIP-0001)",
-        "[Agent Key reader]",
+        "[Agent Key payments and verification]",
         "[Protocol milestones]",
         "To verify a CREATE,",
         "This file describes AiBTC.BOT",

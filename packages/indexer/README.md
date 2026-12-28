@@ -67,7 +67,7 @@ and serves the same query output over GET. See the
 [query commands and HTTP paths](../../docs/run-indexer.md#4-synchronize-and-query)
 for parameters, error codes and operator configuration.
 
-For a synchronized local snapshot, use `agent-grants ACCOUNT_KEY` or `agent-transaction TXID` with the same config option. For HTTP, start `serve-agent` on loopback. Ordinary `serve` does not include those two routes. The [Agent Key reader](../../docs/agent-pay-and-verify.md) accepts an address or transaction ID and checks the local result against a public Bitcoin source.
+For a synchronized local snapshot, use `agent-grants ACCOUNT_KEY` or `agent-transaction TXID` with the same config option. For HTTP, start `serve-agent` on loopback. Ordinary `serve` does not include those two routes. The [Agent Key guide](../../docs/agent-pay-and-verify.md) accepts an address or transaction ID and checks the local result against a public Bitcoin source.
 
 ## Release context
 

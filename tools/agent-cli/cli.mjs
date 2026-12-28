@@ -4,18 +4,36 @@ import { fileURLToPath } from 'node:url';
 import { addressInfo, check, hex32, ReadError } from './chain.mjs';
 import { BitcoinReader, baseUrl } from './reader.mjs';
 import { estimate } from './light.mjs';
+import { sendPayment } from './socket.mjs';
 import { settled } from './settlement.mjs';
 
-const help = `Read-only AIBRC Agent Key tools (Bitcoin mainnet)
+const help = `AIBRC Agent Key tools (Bitcoin mainnet)
   status --agent ADDRESS [--light --owner ADDRESS]
   verify --txid TXID [--light] [--agent ADDRESS for revoke_all]
   Optional: --indexer http://127.0.0.1:8787 --btc-api HTTPS_URL --cross-check SECOND_HTTPS_URL
-  Only public addresses and transaction IDs. No signing, payment or broadcast.
+  pay --socket PATH --grant-id ID --to ADDRESS --amount TOKENS --fee-rate SAT_PER_VB
+      [--utxo TXID:VOUT ...] [--broadcast --request-id STABLE_ID]
+  reconcile --socket PATH --request-id STABLE_ID
+  pay previews by default. Only a local signer can sign. Never enter a secret here.
   A public API sees queried addresses, transactions and your network address.
   All token amounts except named display fields are integer base-unit strings.`;
 
 export async function run(argv, fetcher=fetch) {
   const [command,...args]=argv;
+  if(command==='pay'||command==='reconcile') {
+    const options={socket:{type:'string'},'request-id':{type:'string'}};
+    if(command==='pay') Object.assign(options,{
+      'grant-id':{type:'string'},to:{type:'string'},amount:{type:'string'},'fee-rate':{type:'string'},
+      broadcast:{type:'boolean'},utxo:{type:'string',multiple:true},
+    });
+    const {values,tokens}=parseArgs({args,strict:true,tokens:true,options});
+    const keys=new Set();
+    for(const t of tokens){
+      check(t.kind==='option' && (!keys.has(t.name)||t.name==='utxo') && t.value!=='','INVALID_ARGUMENTS');
+      keys.add(t.name);
+    }
+    return sendPayment(command,values);
+  }
   check(['status','verify'].includes(command),'EXPECTED_STATUS_OR_VERIFY');
   const {values:v,tokens}=parseArgs({args,tokens:true,strict:true,allowPositionals:false,
     options:{agent:{type:'string'},owner:{type:'string'},txid:{type:'string'},light:{type:'boolean'},
